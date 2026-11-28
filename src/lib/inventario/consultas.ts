@@ -123,3 +123,58 @@ export async function ultimosMovimientos(limite = 50) {
     },
   });
 }
+
+/** Todo lo que necesitan los formularios de movimientos, en una sola consulta. */
+export async function datosFormularioMovimientos() {
+  const [ubicaciones, saldos, items, articulos, proveedores] = await Promise.all([
+    prisma.ubicacion.findMany({
+      where: { activa: true, tipo: { notIn: ["BAJA", "EXTERNA"] } },
+      include: { taladro: true },
+      orderBy: [{ tipo: "asc" }, { nombre: "asc" }],
+    }),
+    prisma.saldo.findMany({ where: { cantidad: { gt: 0 } }, include: { articulo: true } }),
+    prisma.item.findMany({
+      where: { estado: { notIn: ["BAJA_PENDIENTE_VENTA", "VENDIDO_CHATARRA"] } },
+      include: { articulo: true },
+      orderBy: { codigoInterno: "asc" },
+    }),
+    prisma.articulo.findMany({ where: { activo: true }, include: { categoria: true }, orderBy: [{ categoria: { nombre: "asc" } }, { nombre: "asc" }] }),
+    prisma.proveedor.findMany({ orderBy: { nombre: "asc" } }),
+  ]);
+  return {
+    ubicaciones: ubicaciones.map((u) => ({
+      id: u.id,
+      tipo: u.tipo,
+      nombre: u.nombre,
+      lineasTaladro: u.taladro?.lineasHabilitadas ?? [],
+    })),
+    saldos: saldos.map((s) => ({
+      ubicacionId: s.ubicacionId,
+      articuloId: s.articuloId,
+      nombre: s.articulo.nombre,
+      unidad: s.articulo.unidad,
+      cantidad: Number(s.cantidad),
+    })),
+    items: items.map((i) => ({
+      id: i.id,
+      ubicacionId: i.ubicacionId,
+      codigoInterno: i.codigoInterno,
+      nombre: i.nombre ?? i.articulo.nombre,
+      serial: i.serialFabricante,
+      tipoCorte: i.tipoCorte,
+      linea: i.linea,
+    })),
+    articulos: articulos.map((a) => ({
+      id: a.id,
+      codigo: a.codigo,
+      nombre: a.nombre,
+      categoria: a.categoria.nombre,
+      unidad: a.unidad,
+      serializado: a.serializado,
+      tipoCorte: a.tipoCorte,
+      tipoControl: a.tipoControl,
+    })),
+    proveedores: proveedores.map((p) => ({ id: p.id, nombre: p.nombre })),
+  };
+}
+export type DatosFormulario = Awaited<ReturnType<typeof datosFormularioMovimientos>>;

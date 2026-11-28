@@ -4,6 +4,7 @@ Inventario, seguimiento de equipos y gestión documental para perforación diama
 
 - Diseño: [`docs/01-estructura.md`](docs/01-estructura.md)
 - Preguntas abiertas: [`docs/02-preguntas-abiertas.md`](docs/02-preguntas-abiertas.md)
+- Inicio de sesión con Microsoft: [`docs/03-inicio-sesion-microsoft.md`](docs/03-inicio-sesion-microsoft.md)
 
 ## Desarrollo
 

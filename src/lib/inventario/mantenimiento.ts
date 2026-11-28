@@ -20,7 +20,6 @@ export async function crearPlanMantenimiento(p: {
 }) {
   await exigirSupervisor(p.usuarioId);
   const { usuarioId: _u, ...data } = p;
-  void _u;
   return prisma.planMantenimiento.create({ data });
 }
 

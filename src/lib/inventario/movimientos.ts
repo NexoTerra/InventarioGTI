@@ -500,7 +500,7 @@ export async function recibirChatarra(p: { usuarioId: string; itemIds: string[] 
 export async function venderChatarra(p: {
   usuarioId: string;
   comprador: string;
-  valorVenta: number;
+  valorVenta?: number;
   itemIds?: string[];
   cantidades?: { articuloId: string; cantidad: number }[];
 }) {

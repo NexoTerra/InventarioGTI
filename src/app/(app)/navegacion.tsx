@@ -4,17 +4,20 @@ import { usePathname } from "next/navigation";
 
 const ENLACES = [
   { href: "/", texto: "Inicio" },
+  { href: "/registrar", texto: "Registrar movimiento", supervisor: true },
   { href: "/taladros", texto: "Taladros" },
   { href: "/inventario", texto: "Inventario" },
   { href: "/equipos", texto: "Equipos y herramientas" },
   { href: "/movimientos", texto: "Movimientos" },
+  { href: "/chatarra", texto: "Chatarra" },
+  { href: "/administracion", texto: "Administración", supervisor: true },
 ];
 
-export function Navegacion() {
+export function Navegacion({ esSupervisor }: { esSupervisor: boolean }) {
   const ruta = usePathname();
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-col">
-      {ENLACES.map((e) => {
+      {ENLACES.filter((e) => !e.supervisor || esSupervisor).map((e) => {
         const activo = e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
         return (
           <Link

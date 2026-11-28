@@ -198,7 +198,9 @@ Propuesta inicial (a confirmar):
 | Hosting | Se decide después del desarrollo. |
 | Carga inicial | Pendiente: listas de despacho por verificar. |
 | Seriales | Brocas y zapatas: **serial de fábrica obligatorio** y único por artículo. Escariadores: sin serial (solo código interno `ESC-NQ-0001`). |
-| Administración | El administrador **es el mismo supervisor**: hace ajustes por conteo físico y la carga de inventario inicial. |
+| Administración | El **supervisor es también almacenista y administrador**: es el único rol que registra movimientos (entradas, despachos, traslados, devoluciones, bajas, ajustes, mantenimientos). Roles: SUPERVISOR, DIRECTOR (consulta + correo de despachos), CONSULTA. |
+| Inicio de sesión | **Microsoft 365** (Entra ID). Solo correos registrados. Ver `03-inicio-sesion-microsoft.md`. |
+| Hoja de vida | Formato propio **GTI-EXP-EQU-001**: datos generales, características técnicas, registro fotográfico, mantenimientos programados (horas y/o meses; alertas por meses porque no hay horómetro) y realizados (fecha, preventivo/correctivo, descripción, lugar, insumo). JOY RAMROD cargado con sus 29 mantenimientos. |
 | Valorización | **Solo cantidades** (los campos de costo quedan opcionales y no se usan). |
 | Correo de despachos | Un solo director. |
 | Fotos en despacho directo | El link del perforador exige **foto de lo recibido** y **foto de cada herramienta entregada** para baja. |
