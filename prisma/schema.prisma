@@ -40,6 +40,7 @@ enum TipoActivo {
 
 /// Línea / diámetro de perforación (wireline).
 enum Linea {
+  AW
   AQ
   BQ
   NQ
@@ -85,12 +86,11 @@ enum EstadoMovimiento {
   ANULADO
 }
 
+/// El supervisor es también el almacenista y el administrador: es quien opera el sistema.
 enum Rol {
-  ADMIN
-  SUPERVISOR // único que despacha
-  ALMACENISTA
-  DIRECTOR // recibe notificación de cada despacho
-  CONSULTA
+  SUPERVISOR // opera todo: entradas, despachos, traslados, devoluciones, bajas, ajustes, documentos
+  DIRECTOR // consulta y recibe el correo de cada despacho
+  CONSULTA // solo lectura
 }
 
 enum Confianza {
@@ -109,8 +109,16 @@ enum TipoDocumento {
   ACTA_BAJA
   ACTA_VENTA_CHATARRA
   REMISION
+  MANIFIESTO_IMPORTACION
+  SOPORTE_MANTENIMIENTO // factura o informe de un mantenimiento/reparación
+  HOJA_DE_VIDA
   FOTO
   OTRO
+}
+
+enum TipoMantenimiento {
+  PREVENTIVO
+  CORRECTIVO
 }
 
 enum EstadoNotificacion {
@@ -219,6 +227,8 @@ model Item {
   articuloId       String
   articulo         Articulo   @relation(fields: [articuloId], references: [id])
   codigoInterno    String     @unique
+  /// Nombre con el que se conoce el equipo (ej. "JOY RAMROD").
+  nombre           String?
   serialFabricante String?
   marca            String?
   modelo           String?
@@ -324,31 +334,43 @@ model MovimientoLinea {
 
 // ───────────────────────────── Mantenimiento ─────────────────────────────
 
+/// Mantenimiento programado (formato GTI-EXP-EQU-001: "cada 500 horas y/o cada 3 meses").
+/// Sin horómetro, las alertas se calculan por meses; las horas quedan como referencia.
 model PlanMantenimiento {
-  id             String   @id @default(cuid())
-  itemId         String
-  item           Item     @relation(fields: [itemId], references: [id])
-  actividad      String
-  /// Sin horómetro: la frecuencia es por días (o "al terminar cada proyecto").
-  frecuenciaDias Int?
+  id               String   @id @default(cuid())
+  itemId           String
+  item             Item     @relation(fields: [itemId], references: [id])
+  actividad        String
+  /// Texto tal como aparece en la ficha (ej. "Cada 500 horas de trabajo y/o cada 3 meses").
+  frecuenciaTexto  String
+  frecuenciaMeses  Int?
+  frecuenciaHoras  Int?
   alTerminarProyecto Boolean @default(false)
-  ultimaEjecucion DateTime?
-  activo         Boolean  @default(true)
+  ultimaEjecucion  DateTime?
+  activo           Boolean  @default(true)
 }
 
+/// Mantenimiento realizado (preventivo o correctivo).
 model OrdenMantenimiento {
-  id          String   @id @default(cuid())
+  id          String            @id @default(cuid())
   itemId      String
-  item        Item     @relation(fields: [itemId], references: [id])
-  tipo        String   // PREVENTIVO | CORRECTIVO
-  fecha       DateTime @default(now())
+  item        Item              @relation(fields: [itemId], references: [id])
+  tipo        TipoMantenimiento
+  fecha       DateTime          @db.Date
   descripcion String
+  /// Dónde se hizo (Bodega GTI, taller externo, proyecto...).
+  lugar       String?
+  /// Insumos o repuestos usados, como texto libre (ej. "Aceites y filtros").
+  insumos     String?
   responsable String?
-  costo       Decimal? @db.Decimal(14, 2)
-  cerrada     Boolean  @default(false)
+  creadoEn    DateTime          @default(now())
 
-  /// Consumo de repuestos (descuentan inventario)
+  /// Consumo de repuestos del inventario (descuentan existencias)
   movimientos Movimiento[]
+  /// Soportes: facturas del taller, informes, fotos
+  documentos  Documento[]
+
+  @@index([itemId, fecha])
 }
 
 // ───────────────────────────── Gestión documental ─────────────────────────────
@@ -372,6 +394,10 @@ model Documento {
   movimiento    Movimiento?   @relation(fields: [movimientoId], references: [id])
   proveedorId   String?
   proveedor     Proveedor?    @relation(fields: [proveedorId], references: [id])
+  ordenMantenimientoId String?
+  ordenMantenimiento   OrdenMantenimiento? @relation(fields: [ordenMantenimientoId], references: [id])
+  /// Número del documento (factura, póliza, manifiesto...).
+  numero        String?
   subidoPorId   String?
   subidoPor     Usuario?      @relation(fields: [subidoPorId], references: [id])
   creadoEn      DateTime      @default(now())

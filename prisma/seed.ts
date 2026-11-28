@@ -5,6 +5,7 @@
 import { PrismaClient, type Linea, type TipoCorte } from "@prisma/client";
 import { registrarEntrada } from "../src/lib/inventario/movimientos";
 import { crearArticulo } from "../src/lib/inventario/catalogo";
+import { MANTENIMIENTOS_RAMROD, PLANES_RAMROD, RAMROD } from "./datos/ramrod";
 
 const prisma = new PrismaClient();
 
@@ -13,14 +14,9 @@ async function main() {
     console.log("La base ya tiene datos; no se siembra.");
     return;
   }
-  // El supervisor es también el administrador del sistema.
+  // El supervisor es también almacenista y administrador. Los correos reales se configuran en la app.
   const supervisor = await prisma.usuario.create({ data: { nombre: "Supervisor", email: "supervisor@example.com", rol: "SUPERVISOR" } });
-  await prisma.usuario.createMany({
-    data: [
-      { nombre: "Almacenista", email: "almacen@example.com", rol: "ALMACENISTA" },
-      { nombre: "Director", email: "director@example.com", rol: "DIRECTOR" },
-    ],
-  });
+  await prisma.usuario.create({ data: { nombre: "Director", email: "director@example.com", rol: "DIRECTOR" } });
   const bodega = await prisma.ubicacion.create({ data: { tipo: "BODEGA", nombre: "Bodega principal" } });
 
   const cat = async (nombre: string) => prisma.categoria.create({ data: { nombre } });
@@ -62,11 +58,14 @@ async function main() {
     lineas: [
       {
         articuloId: taladro.id,
-        items: [1, 2, 3, 4].map((n) => ({
-          codigoInterno: `TAL-0${n}`,
-          lineasHabilitadas: n === 1 ? (["NQ", "HQ"] as Linea[]) : (["NQ"] as Linea[]),
-          datosTecnicos: { marca: desconocido, modelo: desconocido, anioFabricacion: { valor: 1990, confianza: "ESTIMADO" as const } },
-        })),
+        items: [
+          { ...RAMROD, lineasHabilitadas: ["NQ", "HQ"] as Linea[] },
+          ...[2, 3, 4].map((n) => ({
+            codigoInterno: `TAL-0${n}`,
+            lineasHabilitadas: ["NQ"] as Linea[],
+            datosTecnicos: { marca: desconocido, modelo: desconocido },
+          })),
+        ],
       },
       { articuloId: tripode.id, items: [1, 2, 3].map((n) => ({ codigoInterno: `TRI-0${n}` })) },
       { articuloId: motobomba.id, items: [1, 2, 3, 4, 5, 6].map((n) => ({ codigoInterno: `MOT-0${n}` })) },
@@ -74,6 +73,29 @@ async function main() {
       { articuloId: polimero.id, cantidad: 12 },
     ],
   });
+  // Hoja de vida del RAMROD: planes y mantenimientos realizados.
+  const ramrod = await prisma.item.findUniqueOrThrow({ where: { codigoInterno: RAMROD.codigoInterno } });
+  const ultimo = (texto: RegExp) =>
+    MANTENIMIENTOS_RAMROD.filter(([, , d]) => texto.test(d.toLowerCase())).map(([f]) => new Date(f)).sort((a, b) => +b - +a)[0];
+  const ultimas: Record<string, Date | undefined> = {
+    "Cambio de aceite de motor y filtros": ultimo(/aceites y filtros|aceite de transmisión, motor/),
+    "Cambio de aceite hidráulico": ultimo(/aceite hidráulico/),
+    "Cambio de aceite de transmisión": ultimo(/aceite de transmisión/),
+  };
+  for (const plan of PLANES_RAMROD) {
+    await prisma.planMantenimiento.create({ data: { ...plan, itemId: ramrod.id, ultimaEjecucion: ultimas[plan.actividad] } });
+  }
+  await prisma.ordenMantenimiento.createMany({
+    data: MANTENIMIENTOS_RAMROD.map(([fecha, tipo, descripcion, lugar, insumos]) => ({
+      itemId: ramrod.id,
+      tipo,
+      fecha: new Date(fecha),
+      descripcion,
+      lugar,
+      insumos,
+    })),
+  });
+  await prisma.proveedor.create({ data: { nit: "811043176-4", nombre: "INT. ING. SUPERVISION S.A.S" } });
   console.log("Datos de ejemplo cargados.");
 }
 

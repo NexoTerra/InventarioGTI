@@ -25,13 +25,14 @@ export const MAX_POR_TIPO_Y_LINEA = 2;
 /** Brocas y zapatas traen serial de fábrica legible; los escariadores no. */
 export const REQUIERE_SERIAL: TipoCorte[] = ["BROCA", "ZAPATA"];
 const DIAS_VIGENCIA_LINK = 7;
-/** El administrador es el mismo supervisor: ambos roles pueden hacer ajustes. */
-const ROLES_ADMIN: Rol[] = ["SUPERVISOR", "ADMIN"];
+/** El supervisor es también almacenista y administrador: es el único que registra movimientos. */
+export const OPERA: Rol[] = ["SUPERVISOR"];
 
 // ───────────────────────────── Tipos de entrada ─────────────────────────────
 
 export type DatosItemNuevo = {
   codigoInterno?: string;
+  nombre?: string;
   serialFabricante?: string;
   marca?: string;
   modelo?: string;
@@ -118,6 +119,7 @@ async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: Estad
     data: {
       articuloId: a.id,
       codigoInterno: d.codigoInterno ?? (await generarCodigo(tx, a)),
+      nombre: d.nombre?.trim() || undefined,
       serialFabricante: serial,
       marca: d.marca,
       modelo: d.modelo,
@@ -135,7 +137,8 @@ async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: Estad
   });
   // Todo taladro es también una ubicación.
   if (a.tipoActivo === "TALADRO") {
-    await tx.ubicacion.create({ data: { tipo: "TALADRO", nombre: `Taladro ${item.codigoInterno}`, taladroId: item.id } });
+    const nombre = item.nombre ? `${item.codigoInterno} ${item.nombre}` : item.codigoInterno;
+    await tx.ubicacion.create({ data: { tipo: "TALADRO", nombre: `Taladro ${nombre}`, taladroId: item.id } });
   }
   return item;
 }
@@ -265,7 +268,7 @@ export async function registrarEntrada(p: {
   lineas: LineaEntrada[];
 }) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, p.tipo === "AJUSTE" ? ROLES_ADMIN : ["ADMIN", "ALMACENISTA", "SUPERVISOR"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const bodega = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.bodegaId } });
     if (bodega.tipo !== "BODEGA") throw new ErrorNegocio("DATOS_INVALIDOS", "Las entradas se reciben en una bodega");
 
@@ -396,7 +399,7 @@ async function resumenMovimiento(tx: Tx, movimientoId: string) {
 /** Despacho de bodega a proyecto o taladro. Solo lo hace el supervisor; se notifica al director. */
 export async function despachar(p: ParamsMovimiento) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["SUPERVISOR"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const mov = await moverEntreUbicaciones(tx, "DESPACHO", p);
     await notificarDirectores(tx, mov.id, `Despacho #${mov.consecutivo}`, await resumenMovimiento(tx, mov.id));
     return mov;
@@ -406,7 +409,7 @@ export async function despachar(p: ParamsMovimiento) {
 /** Traslado entre ubicaciones (proyecto a proyecto, taladro a taladro, a taller). Solo el supervisor. */
 export async function trasladar(p: ParamsMovimiento) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["SUPERVISOR"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     return moverEntreUbicaciones(tx, "TRASLADO", p);
   });
 }
@@ -414,7 +417,7 @@ export async function trasladar(p: ParamsMovimiento) {
 /** Devolución de campo a bodega. */
 export async function devolver(p: ParamsMovimiento) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["SUPERVISOR", "ALMACENISTA", "ADMIN"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const destino = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.destinoId } });
     if (destino.tipo !== "BODEGA") throw new ErrorNegocio("DATOS_INVALIDOS", "Las devoluciones llegan a una bodega");
     return moverEntreUbicaciones(tx, "DEVOLUCION", p);
@@ -430,7 +433,7 @@ export async function registrarConsumo(p: {
   lineas: { articuloId: string; cantidad: number }[];
 }) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["SUPERVISOR", "ALMACENISTA", "ADMIN"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const ub = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.ubicacionId } });
     const mov = await tx.movimiento.create({
       data: { tipo: "CONSUMO", origenId: ub.id, proyectoId: p.proyectoId ?? ub.proyectoId, observaciones: p.observaciones, registradoPorId: p.usuarioId },
@@ -456,7 +459,7 @@ export async function darDeBaja(p: {
   lineas: ({ itemId: string } | { articuloId: string; cantidad: number })[];
 }) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["SUPERVISOR", "ALMACENISTA", "ADMIN"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const baja = await ubicacionSistema(tx, "BAJA", nombreBaja);
     const origen = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.origenId } });
     const enBodega = origen.tipo === "BODEGA";
@@ -483,7 +486,7 @@ export async function darDeBaja(p: {
 /** Marca que la chatarra retirada en campo ya llegó físicamente a bodega. */
 export async function recibirChatarra(p: { usuarioId: string; itemIds: string[] }) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["ALMACENISTA", "SUPERVISOR", "ADMIN"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const r = await tx.item.updateMany({
       where: { id: { in: p.itemIds }, estado: "BAJA_PENDIENTE_VENTA" },
       data: { recibidoEnBodega: true },
@@ -502,7 +505,7 @@ export async function venderChatarra(p: {
   cantidades?: { articuloId: string; cantidad: number }[];
 }) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["ADMIN", "SUPERVISOR"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const baja = await ubicacionSistema(tx, "BAJA", nombreBaja);
     const externa = await ubicacionSistema(tx, "EXTERNA", nombreExterna);
     const mov = await tx.movimiento.create({
@@ -549,7 +552,7 @@ export async function crearDespachoDirecto(p: {
   lineas: { articuloId: string; cantidad: number; costoUnitario?: number }[];
 }) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["SUPERVISOR"]);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const destino = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.destinoId } });
     if (!["TALADRO", "PROYECTO"].includes(destino.tipo)) {
       throw new ErrorNegocio("DATOS_INVALIDOS", "El despacho directo va a un taladro o a un proyecto");
@@ -740,7 +743,7 @@ export async function ajustarPorConteo(p: {
 }) {
   if (!p.motivo?.trim()) throw new ErrorNegocio("DATOS_INVALIDOS", "Indique el motivo del ajuste");
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ROLES_ADMIN);
+    await exigirRol(tx, p.usuarioId, OPERA);
     const ub = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.ubicacionId } });
     const mov = await tx.movimiento.create({
       data: { tipo: "AJUSTE", origenId: ub.id, destinoId: ub.id, observaciones: p.motivo, registradoPorId: p.usuarioId },

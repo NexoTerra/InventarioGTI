@@ -7,6 +7,7 @@ import {
   consultarDespachoPorToken,
   crearDespachoDirecto,
   despachar,
+  devolver,
   registrarEntrada,
   trasladar,
 } from "@/lib/inventario/movimientos";
@@ -31,20 +32,20 @@ const contarArchivos = async (dir = "storage-test"): Promise<number> => {
 describe("Seriales de fábrica", () => {
   it("brocas y zapatas exigen serial de fábrica; los escariadores no", async () => {
     await expect(
-      registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.brocaNQ.id, items: [{}] }] }),
+      registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.brocaNQ.id, items: [{}] }] }),
     ).rejects.toMatchObject({ codigo: "DATOS_INVALIDOS" });
     await expect(
-      registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.zapataNQ.id, items: [{ serialFabricante: "  " }] }] }),
+      registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.zapataNQ.id, items: [{ serialFabricante: "  " }] }] }),
     ).rejects.toMatchObject({ codigo: "DATOS_INVALIDOS" });
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.escariadorNQ.id, items: [{}, {}] }] });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.escariadorNQ.id, items: [{}, {}] }] });
     const esc = await prisma.item.findMany({ where: { articuloId: e.escariadorNQ.id } });
     expect(esc.map((x) => x.codigoInterno)).toEqual(["ESC-NQ-0001", "ESC-NQ-0002"]);
   });
 
   it("no permite dos unidades del mismo artículo con el mismo serial", async () => {
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.brocaNQ.id, items: [{ serialFabricante: "X1" }] }] });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.brocaNQ.id, items: [{ serialFabricante: "X1" }] }] });
     await expect(
-      registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.brocaNQ.id, items: [{ serialFabricante: "X1" }] }] }),
+      registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.brocaNQ.id, items: [{ serialFabricante: "X1" }] }] }),
     ).rejects.toMatchObject({ codigo: "DATOS_INVALIDOS" });
   });
 
@@ -96,20 +97,20 @@ describe("Fotos en despacho directo a campo", () => {
 });
 
 describe("Permisos", () => {
-  it("solo el supervisor hace traslados", async () => {
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }] });
+  it("solo el supervisor hace traslados (el director no)", async () => {
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }] });
     const otraBodega = await prisma.ubicacion.create({ data: { tipo: "BODEGA", nombre: "Bodega 2" } });
     const p = { origenId: e.bodega.id, destinoId: otraBodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 2 }] };
-    await expect(trasladar({ usuarioId: e.almacenista.id, ...p })).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
+    await expect(trasladar({ usuarioId: e.director.id, ...p })).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
     await trasladar({ usuarioId: e.supervisor.id, ...p });
   });
 });
 
 describe("Ajuste por conteo físico", () => {
-  it("lo hace el supervisor/administrador y deja la diferencia en el kárdex", async () => {
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }] });
+  it("lo hace el supervisor (también administrador) y deja la diferencia en el kárdex", async () => {
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }] });
     const p = { ubicacionId: e.bodega.id, motivo: "Conteo mensual", conteos: [{ articuloId: e.bentonita.id, cantidadContada: 7 }] };
-    await expect(ajustarPorConteo({ usuarioId: e.almacenista.id, ...p })).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
+    await expect(ajustarPorConteo({ usuarioId: e.director.id, ...p })).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
     const mov = await ajustarPorConteo({ usuarioId: e.supervisor.id, ...p });
     const s = await prisma.saldo.findUniqueOrThrow({ where: { articuloId_ubicacionId: { articuloId: e.bentonita.id, ubicacionId: e.bodega.id } } });
     expect(Number(s.cantidad)).toBe(7);
@@ -117,9 +118,16 @@ describe("Ajuste por conteo físico", () => {
     expect(Number(l.cantidad)).toBe(-3);
   });
 
-  it("la carga de inventario inicial (AJUSTE) tampoco la hace el almacenista", async () => {
+  it("nadie distinto del supervisor registra movimientos (director, consulta)", async () => {
     await expect(
-      registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, tipo: "AJUSTE", lineas: [{ articuloId: e.bentonita.id, cantidad: 1 }] }),
+      registrarEntrada({ usuarioId: e.director.id, bodegaId: e.bodega.id, tipo: "AJUSTE", lineas: [{ articuloId: e.bentonita.id, cantidad: 1 }] }),
+    ).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
+    await expect(
+      registrarEntrada({ usuarioId: e.consulta.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 1 }] }),
+    ).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 1 }] });
+    await expect(
+      devolver({ usuarioId: e.director.id, origenId: e.bodega.id, destinoId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 1 }] }),
     ).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
   });
 });
@@ -127,7 +135,7 @@ describe("Ajuste por conteo físico", () => {
 describe("Alertas de stock mínimo", () => {
   it("los insumos alertan por defecto cuando en bodega quedan 2 unidades o menos", async () => {
     expect(Number(e.bentonita.stockMinimo)).toBe(2);
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 5 }] });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 5 }] });
     expect(await alertasStockMinimo()).toHaveLength(0);
     await despachar({ usuarioId: e.supervisor.id, origenId: e.bodega.id, destinoId: e.frente.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 3 }] });
     const alertas = await alertasStockMinimo();

@@ -7,10 +7,10 @@ export type DatosTecnicos = Record<string, DatoTecnico>;
 /** Campos que se espera conocer de cada tipo de activo para considerar la ficha completa. */
 export const CAMPOS_CLAVE: Record<TipoActivo | "GENERAL", string[]> = {
   GENERAL: ["marca", "modelo", "serialFabricante", "anioFabricacion", "fotoPlaca"],
+  // Formato GTI-EXP-EQU-001 "Ficha técnica de equipos de perforación".
   TALADRO: [
-    "marca", "modelo", "serialFabricante", "anioFabricacion", "fotoPlaca",
-    "motorMarca", "motorModelo", "motorSerial", "potenciaHP", "capacidadProfundidadM",
-    "lineas", "tipoCabezal", "sistemaHidraulico", "pesoKg",
+    "descripcion", "marca", "modelo", "potenciaHP", "motor", "tipoMotor", "serialFabricante", "color",
+    "dimensiones", "anguloPerforacion", "pesoKg", "rpm", "capacidades", "velocidades", "fotos",
   ],
   TRIPODE: ["marca", "modelo", "serialFabricante", "anioFabricacion", "fotoPlaca", "alturaM", "capacidadCargaKg", "material"],
   MOTOBOMBA: [

@@ -18,11 +18,11 @@ export async function limpiarDB() {
 
 /** Escenario base: usuarios, bodega, proyecto, catálogo y un taladro NQ en el proyecto. */
 export async function escenario() {
-  const [admin, supervisor, almacenista, director] = await Promise.all([
-    prisma.usuario.create({ data: { nombre: "Admin", email: "admin@gti.test", rol: "ADMIN" } }),
+  // El supervisor es también almacenista y administrador.
+  const [supervisor, director, consulta] = await Promise.all([
     prisma.usuario.create({ data: { nombre: "Supervisor", email: "sup@gti.test", rol: "SUPERVISOR" } }),
-    prisma.usuario.create({ data: { nombre: "Almacén", email: "alm@gti.test", rol: "ALMACENISTA" } }),
     prisma.usuario.create({ data: { nombre: "Director", email: "dir@gti.test", rol: "DIRECTOR" } }),
+    prisma.usuario.create({ data: { nombre: "Consulta", email: "con@gti.test", rol: "CONSULTA" } }),
   ]);
   const bodega = await prisma.ubicacion.create({ data: { tipo: "BODEGA", nombre: "Bodega principal" } });
   const proyecto = await prisma.proyecto.create({ data: { codigo: "P-001", nombre: "Proyecto Prueba" } });
@@ -77,7 +77,7 @@ export async function escenario() {
   const tal02 = await prisma.item.findUniqueOrThrow({ where: { codigoInterno: "TAL-02" }, include: { ubicacionPropia: true } });
 
   return {
-    admin, supervisor, almacenista, director, bodega, proyecto, frente, proveedor,
+    supervisor, director, consulta, bodega, proyecto, frente, proveedor,
     artTaladro, brocaNQ, brocaHQ, zapataNQ, tuboNQ, bentonita, escariadorNQ,
     tal01, tal02, ubTal01: tal01.ubicacionPropia!, ubTal02: tal02.ubicacionPropia!,
   };
@@ -85,7 +85,7 @@ export async function escenario() {
 
 export async function comprarBrocas(e: Awaited<ReturnType<typeof escenario>>, articuloId: string, n: number) {
   const mov = await registrarEntrada({
-    usuarioId: e.almacenista.id,
+    usuarioId: e.supervisor.id,
     bodegaId: e.bodega.id,
     proveedorId: e.proveedor.id,
     numeroFactura: "FV-1",

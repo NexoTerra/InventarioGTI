@@ -25,7 +25,7 @@ const saldo = async (articuloId: string, ubicacionId: string) =>
 
 describe("Cargas y descargas automáticas", () => {
   it("entrada, despacho y consumo actualizan los saldos", async () => {
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 100 }, { articuloId: e.tuboNQ.id, cantidad: 60 }] });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 100 }, { articuloId: e.tuboNQ.id, cantidad: 60 }] });
     await despachar({
       usuarioId: e.supervisor.id,
       origenId: e.bodega.id,
@@ -41,7 +41,7 @@ describe("Cargas y descargas automáticas", () => {
   });
 
   it("no permite despachar más de lo que hay, y no deja nada a medias", async () => {
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }, { articuloId: e.tuboNQ.id, cantidad: 5 }] });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }, { articuloId: e.tuboNQ.id, cantidad: 5 }] });
     await expect(
       despachar({
         usuarioId: e.supervisor.id,
@@ -54,9 +54,9 @@ describe("Cargas y descargas automáticas", () => {
   });
 
   it("solo el supervisor despacha y cada despacho genera correo al director", async () => {
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }] });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 10 }] });
     await expect(
-      despachar({ usuarioId: e.almacenista.id, origenId: e.bodega.id, destinoId: e.frente.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 1 }] }),
+      despachar({ usuarioId: e.director.id, origenId: e.bodega.id, destinoId: e.frente.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 1 }] }),
     ).rejects.toMatchObject({ codigo: "SIN_PERMISO" });
 
     const mov = await despachar({ usuarioId: e.supervisor.id, origenId: e.bodega.id, destinoId: e.frente.id, lineas: [{ articuloId: e.bentonita.id, cantidad: 4 }] });
@@ -139,14 +139,14 @@ describe("Bajas y venta como chatarra", () => {
     await expect(venderChatarra({ usuarioId: e.supervisor.id, comprador: "Chatarrería", valorVenta: 50_000, itemIds: [b1.id] })).rejects.toMatchObject({
       codigo: "ITEM_NO_DISPONIBLE",
     });
-    await recibirChatarra({ usuarioId: e.almacenista.id, itemIds: [b1.id] });
+    await recibirChatarra({ usuarioId: e.supervisor.id, itemIds: [b1.id] });
     await venderChatarra({ usuarioId: e.supervisor.id, comprador: "Chatarrería", valorVenta: 50_000, itemIds: [b1.id] });
     expect((await prisma.item.findUniqueOrThrow({ where: { id: b1.id } })).estado).toBe("VENDIDO_CHATARRA");
   });
 
   it("tubería torcida se da de baja por cantidad", async () => {
-    await registrarEntrada({ usuarioId: e.almacenista.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.tuboNQ.id, cantidad: 20 }] });
-    await darDeBaja({ usuarioId: e.almacenista.id, origenId: e.bodega.id, motivo: "Tubos torcidos", lineas: [{ articuloId: e.tuboNQ.id, cantidad: 3 }] });
+    await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, lineas: [{ articuloId: e.tuboNQ.id, cantidad: 20 }] });
+    await darDeBaja({ usuarioId: e.supervisor.id, origenId: e.bodega.id, motivo: "Tubos torcidos", lineas: [{ articuloId: e.tuboNQ.id, cantidad: 3 }] });
     expect(await saldo(e.tuboNQ.id, e.bodega.id)).toBe(17);
     const baja = await prisma.ubicacion.findFirstOrThrow({ where: { tipo: "BAJA" } });
     expect(await saldo(e.tuboNQ.id, baja.id)).toBe(3);

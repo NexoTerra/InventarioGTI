@@ -120,7 +120,7 @@ describe("Regla de oro: máximo 2 por tipo y línea en cada taladro", () => {
   it("una broca devuelta a bodega libera el cupo", async () => {
     const [b1, b2, b3] = await comprarBrocas(e, e.brocaNQ.id, 3);
     await despachar({ usuarioId: e.supervisor.id, origenId: e.bodega.id, destinoId: e.ubTal01.id, lineas: [{ itemId: b1.id }, { itemId: b2.id }] });
-    await devolver({ usuarioId: e.almacenista.id, origenId: e.ubTal01.id, destinoId: e.bodega.id, lineas: [{ itemId: b2.id }] });
+    await devolver({ usuarioId: e.supervisor.id, origenId: e.ubTal01.id, destinoId: e.bodega.id, lineas: [{ itemId: b2.id }] });
     expect((await prisma.item.findUniqueOrThrow({ where: { id: b2.id } })).estado).toBe("DISPONIBLE");
     await despachar({ usuarioId: e.supervisor.id, origenId: e.bodega.id, destinoId: e.ubTal01.id, lineas: [{ itemId: b3.id }] });
     expect(await enTaladro(e.ubTal01.id, "BROCA", "NQ")).toBe(2);
