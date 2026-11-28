@@ -200,6 +200,10 @@ Propuesta inicial (a confirmar):
 | Seriales | Brocas y zapatas: **serial de fábrica obligatorio** y único por artículo. Escariadores: sin serial (solo código interno `ESC-NQ-0001`). |
 | Administración | El **supervisor es también almacenista y administrador**: es el único rol que registra movimientos (entradas, despachos, traslados, devoluciones, bajas, ajustes, mantenimientos). Roles: SUPERVISOR, DIRECTOR (consulta + correo de despachos), CONSULTA. |
 | Inicio de sesión | **Microsoft 365** (Entra ID). Solo correos registrados. Ver `03-inicio-sesion-microsoft.md`. |
+| Administrador de plataforma | Rol **ADMIN**: usuarios, proyectos, bodegas, hojas de vida, mantenimientos y documentos. **No registra movimientos de inventario** (eso es solo del supervisor). |
+| Línea AW | Perforación a **percusión**; la tienen **todos los taladros**. NQ y HQ son de rotación. La regla de oro aplica por línea, también en AW. |
+| Serial de taladros | Los taladros **no tienen serial propio**; se registra el **serial del motor** en la ficha. |
+| Pólizas | Pendiente definir si son por equipo o generales. Los documentos con vencimiento generan alerta 30 días antes. |
 | Hoja de vida | Formato propio **GTI-EXP-EQU-001**: datos generales, características técnicas, registro fotográfico, mantenimientos programados (horas y/o meses; alertas por meses porque no hay horómetro) y realizados (fecha, preventivo/correctivo, descripción, lugar, insumo). JOY RAMROD cargado con sus 29 mantenimientos. |
 | Valorización | **Solo cantidades** (los campos de costo quedan opcionales y no se usan). |
 | Correo de despachos | Un solo director. |

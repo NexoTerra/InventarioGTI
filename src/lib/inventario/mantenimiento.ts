@@ -2,11 +2,11 @@
 import type { TipoMantenimiento } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ErrorNegocio } from "./errores";
-import { OPERA } from "./movimientos";
+import { GESTIONA } from "./movimientos";
 
-async function exigirSupervisor(usuarioId: string) {
+export async function exigirGestion(usuarioId: string) {
   const u = await prisma.usuario.findUnique({ where: { id: usuarioId } });
-  if (!u?.activo || !OPERA.includes(u.rol)) throw new ErrorNegocio("SIN_PERMISO", "Solo el supervisor registra mantenimientos");
+  if (!u?.activo || !GESTIONA.includes(u.rol)) throw new ErrorNegocio("SIN_PERMISO", "Solo el supervisor o el administrador registran mantenimientos");
 }
 
 export async function crearPlanMantenimiento(p: {
@@ -18,7 +18,7 @@ export async function crearPlanMantenimiento(p: {
   frecuenciaHoras?: number;
   alTerminarProyecto?: boolean;
 }) {
-  await exigirSupervisor(p.usuarioId);
+  await exigirGestion(p.usuarioId);
   const { usuarioId: _u, ...data } = p;
   return prisma.planMantenimiento.create({ data });
 }
@@ -35,7 +35,7 @@ export async function registrarMantenimiento(p: {
   responsable?: string;
   planesCumplidos?: string[];
 }) {
-  await exigirSupervisor(p.usuarioId);
+  await exigirGestion(p.usuarioId);
   if (!p.descripcion.trim()) throw new ErrorNegocio("DATOS_INVALIDOS", "Describa el mantenimiento");
   if (p.fecha > new Date()) throw new ErrorNegocio("DATOS_INVALIDOS", "La fecha no puede ser futura");
   return prisma.$transaction(async (tx) => {

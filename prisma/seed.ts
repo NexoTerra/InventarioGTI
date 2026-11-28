@@ -2,7 +2,7 @@
  * Datos de ejemplo para desarrollo: catálogo base y la flota real
  * (4 taladros, 3 trípodes, 6 motobombas) con fichas incompletas.
  */
-import { PrismaClient, type Linea, type TipoCorte } from "@prisma/client";
+import { PrismaClient, type Linea, type Rol, type TipoCorte } from "@prisma/client";
 import { registrarEntrada } from "../src/lib/inventario/movimientos";
 import { crearArticulo } from "../src/lib/inventario/catalogo";
 import { MANTENIMIENTOS_RAMROD, PLANES_RAMROD, RAMROD } from "./datos/ramrod";
@@ -14,9 +14,18 @@ async function main() {
     console.log("La base ya tiene datos; no se siembra.");
     return;
   }
-  // El supervisor es también almacenista y administrador. Los correos reales se configuran en la app.
-  const supervisor = await prisma.usuario.create({ data: { nombre: "Supervisor", email: "supervisor@example.com", rol: "SUPERVISOR" } });
-  await prisma.usuario.create({ data: { nombre: "Director", email: "director@example.com", rol: "DIRECTOR" } });
+  // Usuarios iniciales: los correos reales vienen de USUARIOS_INICIALES (no se guardan en el repositorio).
+  // Formato: "correo:ROL:Nombre;correo:ROL:Nombre"
+  const iniciales = (process.env.USUARIOS_INICIALES ?? "supervisor@example.com:SUPERVISOR:Supervisor;director@example.com:DIRECTOR:Director")
+    .split(";")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => {
+      const [email, rol, nombre] = x.split(":");
+      return { email: email.trim().toLowerCase(), rol: rol.trim() as Rol, nombre: (nombre ?? email).trim() };
+    });
+  await prisma.usuario.createMany({ data: iniciales });
+  const supervisor = await prisma.usuario.findFirstOrThrow({ where: { rol: "SUPERVISOR" } });
   const bodega = await prisma.ubicacion.create({ data: { tipo: "BODEGA", nombre: "Bodega principal" } });
 
   const cat = async (nombre: string) => prisma.categoria.create({ data: { nombre } });
@@ -28,7 +37,8 @@ async function main() {
   const tripode = await prisma.articulo.create({ data: { codigo: "EQ-TRI", nombre: "Trípode", categoriaId: cEq.id, tipoControl: "ACTIVO_MAYOR", serializado: true, tipoActivo: "TRIPODE" } });
   const motobomba = await prisma.articulo.create({ data: { codigo: "EQ-MOT", nombre: "Motobomba", categoriaId: cEq.id, tipoControl: "ACTIVO_MAYOR", serializado: true, tipoActivo: "MOTOBOMBA" } });
 
-  const lineas: Linea[] = ["BQ", "NQ", "HQ"];
+  // AW: perforación a percusión, la tienen todos los taladros. NQ/HQ: rotación.
+  const lineas: Linea[] = ["AW", "NQ", "HQ"];
   const tipos: TipoCorte[] = ["BROCA", "ZAPATA", "ESCARIADOR"];
   for (const t of tipos)
     for (const l of lineas)
@@ -59,10 +69,10 @@ async function main() {
       {
         articuloId: taladro.id,
         items: [
-          { ...RAMROD, lineasHabilitadas: ["NQ", "HQ"] as Linea[] },
+          { ...RAMROD, lineasHabilitadas: ["AW", "NQ", "HQ"] as Linea[] },
           ...[2, 3, 4].map((n) => ({
             codigoInterno: `TAL-0${n}`,
-            lineasHabilitadas: ["NQ"] as Linea[],
+            lineasHabilitadas: ["AW", "NQ"] as Linea[],
             datosTecnicos: { marca: desconocido, modelo: desconocido },
           })),
         ],

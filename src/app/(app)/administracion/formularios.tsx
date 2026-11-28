@@ -24,7 +24,8 @@ export function FormUsuario() {
         <select name="rol" className={clasesCampo}>
           <option value="DIRECTOR">Director (consulta + correo de despachos)</option>
           <option value="CONSULTA">Consulta</option>
-          <option value="SUPERVISOR">Supervisor (opera todo)</option>
+          <option value="SUPERVISOR">Supervisor / almacenista (opera todo)</option>
+          <option value="ADMIN">Administrador de plataforma</option>
         </select>
       </Campo>
       <button className={boton} disabled={p}>

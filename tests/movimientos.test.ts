@@ -68,7 +68,7 @@ describe("Cargas y descargas automáticas", () => {
 
   it("los taladros nuevos quedan registrados también como ubicación", async () => {
     expect(e.ubTal01.tipo).toBe("TALADRO");
-    expect(e.tal02.lineasHabilitadas).toEqual(["NQ", "HQ"]);
+    expect(e.tal02.lineasHabilitadas).toEqual(["AW", "NQ", "HQ"]);
   });
 });
 
@@ -157,9 +157,9 @@ describe("Hoja de vida con información incompleta", () => {
   it("calcula la completitud: conocido vale 1, estimado 0,5, desconocido 0", () => {
     const pct = calcularCompletitud("TRIPODE", {
       marca: { valor: "Boart", confianza: "CONOCIDO" },
-      anioFabricacion: { valor: 1995, confianza: "ESTIMADO" },
+      alturaM: { valor: 6, confianza: "ESTIMADO" },
       modelo: { valor: null, confianza: "DESCONOCIDO" },
     });
-    expect(pct).toBe(Math.round((1.5 / 8) * 100));
+    expect(pct).toBe(Math.round((1.5 / 8) * 100)); // el trípode tiene 8 campos en su ficha
   });
 });

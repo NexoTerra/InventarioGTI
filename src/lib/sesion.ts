@@ -22,3 +22,12 @@ export async function exigirSupervisor() {
   if (u.rol !== "SUPERVISOR") redirect("/?sinPermiso=1");
   return u;
 }
+
+/** Hojas de vida, documentos, mantenimientos y administración: supervisor o administrador de plataforma. */
+export async function exigirGestion() {
+  const u = await exigirUsuario();
+  if (u.rol !== "SUPERVISOR" && u.rol !== "ADMIN") redirect("/?sinPermiso=1");
+  return u;
+}
+
+export const puedeGestionar = (rol?: string) => rol === "SUPERVISOR" || rol === "ADMIN";

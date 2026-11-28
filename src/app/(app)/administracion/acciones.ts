@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import type { Rol } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { exigirSupervisor } from "@/lib/sesion";
+import { exigirGestion } from "@/lib/sesion";
 import { cerrarProyecto, crearProyecto } from "@/lib/inventario/catalogo";
 import { ErrorNegocio } from "@/lib/inventario/errores";
 import type { Respuesta } from "../registrar/acciones";
@@ -21,12 +21,12 @@ async function manejar(fn: () => Promise<string>): Promise<Respuesta> {
 
 export async function crearUsuarioAccion(_: Respuesta, f: FormData): Promise<Respuesta> {
   return manejar(async () => {
-    await exigirSupervisor();
+    await exigirGestion();
     const email = String(f.get("email") ?? "").trim().toLowerCase();
     const nombre = String(f.get("nombre") ?? "").trim();
     const rol = String(f.get("rol")) as Rol;
     if (!email.includes("@") || !nombre) throw new ErrorNegocio("DATOS_INVALIDOS", "Nombre y correo son obligatorios");
-    if (!["SUPERVISOR", "DIRECTOR", "CONSULTA"].includes(rol)) throw new ErrorNegocio("DATOS_INVALIDOS", "Rol inválido");
+    if (!["SUPERVISOR", "ADMIN", "DIRECTOR", "CONSULTA"].includes(rol)) throw new ErrorNegocio("DATOS_INVALIDOS", "Rol inválido");
     if (await prisma.usuario.findUnique({ where: { email } })) throw new ErrorNegocio("DATOS_INVALIDOS", "Ese correo ya está registrado");
     await prisma.usuario.create({ data: { email, nombre, rol } });
     return `Usuario ${email} creado. Ya puede entrar con su cuenta Microsoft.`;
@@ -34,7 +34,7 @@ export async function crearUsuarioAccion(_: Respuesta, f: FormData): Promise<Res
 }
 
 export async function alternarUsuario(id: string) {
-  const yo = await exigirSupervisor();
+  const yo = await exigirGestion();
   if (yo.id === id) return;
   const u = await prisma.usuario.findUniqueOrThrow({ where: { id } });
   await prisma.usuario.update({ where: { id }, data: { activo: !u.activo } });
@@ -43,7 +43,7 @@ export async function alternarUsuario(id: string) {
 
 export async function crearProyectoAccion(_: Respuesta, f: FormData): Promise<Respuesta> {
   return manejar(async () => {
-    await exigirSupervisor();
+    await exigirGestion();
     const p = await crearProyecto({
       codigo: String(f.get("codigo") ?? ""),
       nombre: String(f.get("nombre") ?? ""),
@@ -56,7 +56,7 @@ export async function crearProyectoAccion(_: Respuesta, f: FormData): Promise<Re
 
 export async function cerrarProyectoAccion(id: string, _: Respuesta): Promise<Respuesta> {
   return manejar(async () => {
-    await exigirSupervisor();
+    await exigirGestion();
     await cerrarProyecto(id);
     return "Proyecto cerrado.";
   });
@@ -64,7 +64,7 @@ export async function cerrarProyectoAccion(id: string, _: Respuesta): Promise<Re
 
 export async function crearBodegaAccion(_: Respuesta, f: FormData): Promise<Respuesta> {
   return manejar(async () => {
-    await exigirSupervisor();
+    await exigirGestion();
     const nombre = String(f.get("nombre") ?? "").trim();
     if (!nombre) throw new ErrorNegocio("DATOS_INVALIDOS", "Nombre obligatorio");
     const tipo = f.get("tipo") === "TALLER" ? "TALLER" : "BODEGA";

@@ -27,6 +27,8 @@ export const REQUIERE_SERIAL: TipoCorte[] = ["BROCA", "ZAPATA"];
 const DIAS_VIGENCIA_LINK = 7;
 /** El supervisor es también almacenista y administrador: es el único que registra movimientos. */
 export const OPERA: Rol[] = ["SUPERVISOR"];
+/** Hojas de vida, mantenimientos, documentos y administración: supervisor y administrador de plataforma. */
+export const GESTIONA: Rol[] = ["SUPERVISOR", "ADMIN"];
 
 // ───────────────────────────── Tipos de entrada ─────────────────────────────
 
@@ -126,7 +128,7 @@ async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: Estad
       anioFabricacion: d.anioFabricacion,
       tipoCorte: a.tipoCorte,
       linea: a.linea,
-      lineasHabilitadas: d.lineasHabilitadas ?? (a.tipoActivo === "TALADRO" && a.linea ? [a.linea] : []),
+      lineasHabilitadas: d.lineasHabilitadas ?? (a.tipoActivo === "TALADRO" ? ["AW", ...(a.linea && a.linea !== "AW" ? [a.linea] : [])] : []),
       estado,
       ubicacionId,
       datosTecnicos: datosTecnicos as Prisma.InputJsonValue,

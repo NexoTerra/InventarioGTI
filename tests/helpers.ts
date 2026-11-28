@@ -67,8 +67,8 @@ export async function escenario() {
       {
         articuloId: artTaladro.id,
         items: [
-          { codigoInterno: "TAL-01", lineasHabilitadas: ["NQ"], marca: "Longyear" },
-          { codigoInterno: "TAL-02", lineasHabilitadas: ["NQ", "HQ"] },
+          { codigoInterno: "TAL-01", lineasHabilitadas: ["AW", "NQ"], marca: "Longyear" },
+          { codigoInterno: "TAL-02", lineasHabilitadas: ["AW", "NQ", "HQ"] },
         ],
       },
     ],

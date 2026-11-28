@@ -89,6 +89,7 @@ enum EstadoMovimiento {
 /// El supervisor es también el almacenista y el administrador: es quien opera el sistema.
 enum Rol {
   SUPERVISOR // opera todo: entradas, despachos, traslados, devoluciones, bajas, ajustes, documentos
+  ADMIN // administrador de la plataforma: usuarios, proyectos, catálogo, hojas de vida y documentos (no mueve inventario)
   DIRECTOR // consulta y recibe el correo de cada despacho
   CONSULTA // solo lectura
 }

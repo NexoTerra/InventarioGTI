@@ -14,7 +14,11 @@ export default async function Taladros() {
           <Tarjeta key={taladro.id}>
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="text-lg font-semibold">{taladro.codigoInterno}</h2>
+                <h2 className="text-lg font-semibold">
+                  <a href={`/equipos/${taladro.id}`} className="hover:underline">
+                    {taladro.codigoInterno} {taladro.nombre && `· ${taladro.nombre}`}
+                  </a>
+                </h2>
                 <p className="text-sm text-stone-500">
                   {[taladro.marca, taladro.modelo].filter(Boolean).join(" ") || "Marca/modelo sin registrar"} · {taladro.ubicacion.nombre}
                 </p>

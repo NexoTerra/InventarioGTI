@@ -11,7 +11,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ clave: 
   return new Response(new Uint8Array(datos), {
     headers: {
       "Content-Type": doc.mime ?? "application/octet-stream",
-      "Content-Disposition": `inline; filename="${encodeURIComponent(doc.nombreArchivo)}"`,
+      "Content-Disposition": `inline; filename="${doc.nombreArchivo.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "")}"; filename*=UTF-8''${encodeURIComponent(doc.nombreArchivo)}`,
       "X-Content-Type-Options": "nosniff",
     },
   });

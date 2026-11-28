@@ -9,3 +9,13 @@
 body {
   @apply bg-stone-50 text-stone-900;
 }
+
+@media print {
+  body {
+    background: white;
+  }
+  @page {
+    size: letter;
+    margin: 1.2cm;
+  }
+}

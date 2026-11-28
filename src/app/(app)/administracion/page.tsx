@@ -1,13 +1,13 @@
 import { prisma } from "@/lib/db";
-import { exigirSupervisor } from "@/lib/sesion";
+import { exigirGestion } from "@/lib/sesion";
 import { Etiqueta, Tarjeta, Titulo } from "@/components/ui";
 import { alternarUsuario } from "./acciones";
 import { BotonCerrarProyecto, FormBodega, FormProyecto, FormUsuario } from "./formularios";
 
-const ROL: Record<string, string> = { SUPERVISOR: "Supervisor", DIRECTOR: "Director", CONSULTA: "Consulta" };
+const ROL: Record<string, string> = { SUPERVISOR: "Supervisor / almacenista", ADMIN: "Admin. plataforma", DIRECTOR: "Director", CONSULTA: "Consulta" };
 
 export default async function Administracion() {
-  const yo = await exigirSupervisor();
+  const yo = await exigirGestion();
   const [usuarios, proyectos, bodegas] = await Promise.all([
     prisma.usuario.findMany({ orderBy: [{ activo: "desc" }, { nombre: "asc" }] }),
     prisma.proyecto.findMany({ where: { activo: true }, orderBy: { codigo: "desc" } }),
@@ -24,7 +24,7 @@ export default async function Administracion() {
               <span className={`flex-1 ${u.activo ? "" : "text-stone-400 line-through"}`}>
                 {u.nombre} · {u.email}
               </span>
-              <Etiqueta tono={u.rol === "SUPERVISOR" ? "ambar" : "gris"}>{ROL[u.rol]}</Etiqueta>
+              <Etiqueta tono={u.rol === "SUPERVISOR" ? "ambar" : u.rol === "ADMIN" ? "azul" : "gris"}>{ROL[u.rol]}</Etiqueta>
               {u.id !== yo.id && (
                 <form action={alternarUsuario.bind(null, u.id)}>
                   <button className="text-xs underline">{u.activo ? "Desactivar" : "Activar"}</button>

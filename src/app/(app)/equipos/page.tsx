@@ -1,15 +1,22 @@
+import Link from "next/link";
 import { listarItems } from "@/lib/inventario/consultas";
+import { usuarioActual } from "@/lib/sesion";
 import { ESTADO_ITEM, Etiqueta, Tarjeta, Titulo, Vacio } from "@/components/ui";
 
 export default async function Equipos() {
-  const [activos, corte] = await Promise.all([listarItems({ soloActivos: true }), listarItems({ soloCorte: true })]);
+  const [activos, corte, u] = await Promise.all([listarItems({ soloActivos: true }), listarItems({ soloCorte: true }), usuarioActual()]);
   return (
     <>
       <Titulo sub="Hoja de vida de cada unidad. Los datos desconocidos de los equipos viejos se marcan y bajan el % de la ficha.">
         Equipos y herramientas
       </Titulo>
+      {u?.rol === "SUPERVISOR" && (
+        <Link href="/equipos/nuevo" className="mb-4 inline-block rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white">
+          + Nuevo equipo
+        </Link>
+      )}
       <Tarjeta titulo={`Activos (${activos.length})`} className="mb-4">
-        <Tabla items={activos} mostrarCompletitud />
+        <Tabla items={activos} mostrarCompletitud enlazar />
       </Tarjeta>
       <Tarjeta titulo={`Brocas, zapatas y escariadores (${corte.length})`}>
         <Tabla items={corte} />
@@ -18,7 +25,7 @@ export default async function Equipos() {
   );
 }
 
-function Tabla({ items, mostrarCompletitud }: { items: Awaited<ReturnType<typeof listarItems>>; mostrarCompletitud?: boolean }) {
+function Tabla({ items, mostrarCompletitud, enlazar }: { items: Awaited<ReturnType<typeof listarItems>>; mostrarCompletitud?: boolean; enlazar?: boolean }) {
   if (items.length === 0) return <Vacio>Sin registros</Vacio>;
   return (
     <div className="overflow-x-auto">
@@ -27,7 +34,7 @@ function Tabla({ items, mostrarCompletitud }: { items: Awaited<ReturnType<typeof
           <tr>
             <th className="py-1 pr-3">Código</th>
             <th className="py-1 pr-3">Tipo</th>
-            <th className="py-1 pr-3">Serial fábrica</th>
+            <th className="py-1 pr-3">Serial</th>
             <th className="py-1 pr-3">Ubicación</th>
             <th className="py-1 pr-3">Estado</th>
             {mostrarCompletitud && <th className="py-1 pr-3">Ficha</th>}
@@ -39,8 +46,19 @@ function Tabla({ items, mostrarCompletitud }: { items: Awaited<ReturnType<typeof
             const e = ESTADO_ITEM[i.estado];
             return (
               <tr key={i.id}>
-                <td className="py-2 pr-3 font-mono text-xs">{i.codigoInterno}</td>
-                <td className="py-2 pr-3">{i.articulo.nombre}</td>
+                <td className="py-2 pr-3 font-mono text-xs">
+                  {enlazar ? (
+                    <Link href={`/equipos/${i.id}`} className="text-amber-800 underline">
+                      {i.codigoInterno}
+                    </Link>
+                  ) : (
+                    i.codigoInterno
+                  )}
+                </td>
+                <td className="py-2 pr-3">
+                  {i.articulo.nombre}
+                  {i.nombre && <span className="text-stone-500"> · {i.nombre}</span>}
+                </td>
                 <td className="py-2 pr-3 text-stone-600">{i.serialFabricante ?? "—"}</td>
                 <td className="py-2 pr-3 text-stone-600">{i.ubicacion.nombre}</td>
                 <td className="py-2 pr-3">

@@ -1,8 +1,6 @@
-# Preguntas abiertas (v0.4)
+# Preguntas abiertas (v0.5)
 
-1. **Carga inicial:** listas de despacho (pendiente).
-2. **Línea AW del RAMROD:** su ficha dice capacidad NQ 400 m, HQ 100 m y AW 30 m. ¿Usa brocas/zapatas AW (habilitar la línea AW con la regla de oro) o solo NQ y HQ?
-3. **Serial 08803243 del RAMROD:** en la ficha aparece junto a motor DEUTZ tipo F4L914. ¿Es el serial del taladro o del motor?
-4. **Otros 3 taladros, 3 trípodes y 6 motobombas:** ¿tienen nombre/marca? ¿Hay hojas de vida en el mismo formato?
-5. **Póliza:** la póliza 030000756552 venció el 19-jun-2026. ¿Hay renovación? ¿La póliza aplica a todos los equipos o a cada uno?
-6. **Microsoft 365:** ¿quién administra la cuenta Microsoft de la empresa para registrar la aplicación (ver `03-inicio-sesion-microsoft.md`)? ¿Correos del supervisor y del director?
+1. **Carga inicial:** listas de despacho y documentos de los demás equipos (los envía el usuario).
+2. **Pólizas:** pendiente si son por equipo o generales; la 030000756552 venció el 19-jun-2026.
+3. **Aceite de transmisión del RAMROD:** el último registro explícito es del 18-oct-2023. ¿Los «cambios de aceites y filtros» posteriores (18-mar-2026, 22-oct-2025…) incluyen la transmisión?
+4. **Microsoft 365:** quien administre la cuenta Microsoft de geoingenieria.com.co registra la aplicación (ver `03-inicio-sesion-microsoft.md`). La cuenta de Gmail del administrador de plataforma debe invitarse como **invitado** en ese directorio para poder entrar.

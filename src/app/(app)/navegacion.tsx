@@ -10,14 +10,14 @@ const ENLACES = [
   { href: "/equipos", texto: "Equipos y herramientas" },
   { href: "/movimientos", texto: "Movimientos" },
   { href: "/chatarra", texto: "Chatarra" },
-  { href: "/administracion", texto: "Administración", supervisor: true },
+  { href: "/administracion", texto: "Administración", gestion: true },
 ];
 
-export function Navegacion({ esSupervisor }: { esSupervisor: boolean }) {
+export function Navegacion({ esSupervisor, gestiona }: { esSupervisor: boolean; gestiona: boolean }) {
   const ruta = usePathname();
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-col">
-      {ENLACES.filter((e) => !e.supervisor || esSupervisor).map((e) => {
+      {ENLACES.filter((e) => (!e.supervisor || esSupervisor) && (!e.gestion || gestiona)).map((e) => {
         const activo = e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
         return (
           <Link
