@@ -155,11 +155,11 @@ describe("Bajas y venta como chatarra", () => {
 
 describe("Hoja de vida con información incompleta", () => {
   it("calcula la completitud: conocido vale 1, estimado 0,5, desconocido 0", () => {
-    const pct = calcularCompletitud("TRIPODE", {
+    const pct = calcularCompletitud("MOTOBOMBA", {
       marca: { valor: "Boart", confianza: "CONOCIDO" },
-      alturaM: { valor: 6, confianza: "ESTIMADO" },
+      pesoKg: { valor: 60, confianza: "ESTIMADO" },
       modelo: { valor: null, confianza: "DESCONOCIDO" },
     });
-    expect(pct).toBe(Math.round((1.5 / 8) * 100)); // el trípode tiene 8 campos en su ficha
+    expect(pct).toBe(Math.round((1.5 / 11) * 100)); // la motobomba tiene 11 campos en su ficha
   });
 });

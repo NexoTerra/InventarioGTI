@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 const ENLACES = [
   { href: "/", texto: "Inicio" },
   { href: "/registrar", texto: "Registrar movimiento", supervisor: true },
-  { href: "/taladros", texto: "Taladros" },
+  { href: "/taladros", texto: "Taladros y trípodes" },
   { href: "/inventario", texto: "Inventario" },
   { href: "/equipos", texto: "Equipos y herramientas" },
   { href: "/movimientos", texto: "Movimientos" },

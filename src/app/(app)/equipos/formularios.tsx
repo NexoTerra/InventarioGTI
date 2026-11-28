@@ -102,6 +102,8 @@ const TIPOS_DOC: [string, string][] = [
   ["FACTURA", "Factura de compra"],
   ["MANIFIESTO_IMPORTACION", "Manifiesto de importación"],
   ["CERTIFICADO", "Certificado"],
+  ["DOCUMENTO_LEGAL", "Documento legal (contrato, certificado de propiedad)"],
+  ["PREOPERACIONAL", "Preoperacional"],
   ["POLIZA", "Póliza"],
   ["FOTO", "Foto (registro fotográfico)"],
   ["OTRO", "Otro"],

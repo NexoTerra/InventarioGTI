@@ -1,11 +1,11 @@
 /**
  * Datos de ejemplo para desarrollo: catálogo base y la flota real
- * (4 taladros, 3 trípodes, 6 motobombas) con fichas incompletas.
+ * (4 taladros, 3 trípodes, 6 motobombas): RAMROD, JOY, XY-1B, PETTY y HIEARNS con su hoja de vida.
  */
 import { PrismaClient, type Linea, type Rol, type TipoCorte } from "@prisma/client";
 import { registrarEntrada } from "../src/lib/inventario/movimientos";
 import { crearArticulo } from "../src/lib/inventario/catalogo";
-import { MANTENIMIENTOS_RAMROD, PLANES_RAMROD, RAMROD } from "./datos/ramrod";
+import { EQUIPOS, ultimaEjecucion } from "./datos/equipos";
 
 const prisma = new PrismaClient();
 
@@ -33,8 +33,8 @@ async function main() {
     ["Equipos", "Herramienta de corte", "Tubería y sarta", "Insumos de perforación", "Herramienta manual"].map(cat),
   );
 
-  const taladro = await prisma.articulo.create({ data: { codigo: "EQ-TAL", nombre: "Taladro diamantina", categoriaId: cEq.id, tipoControl: "ACTIVO_MAYOR", serializado: true, tipoActivo: "TALADRO" } });
-  const tripode = await prisma.articulo.create({ data: { codigo: "EQ-TRI", nombre: "Trípode", categoriaId: cEq.id, tipoControl: "ACTIVO_MAYOR", serializado: true, tipoActivo: "TRIPODE" } });
+  const taladro = await prisma.articulo.create({ data: { codigo: "EQ-TAL", nombre: "Taladro de perforación", categoriaId: cEq.id, tipoControl: "ACTIVO_MAYOR", serializado: true, tipoActivo: "TALADRO" } });
+  const tripode = await prisma.articulo.create({ data: { codigo: "EQ-TRI", nombre: "Trípode de percusión", categoriaId: cEq.id, tipoControl: "ACTIVO_MAYOR", serializado: true, tipoActivo: "TRIPODE" } });
   const motobomba = await prisma.articulo.create({ data: { codigo: "EQ-MOT", nombre: "Motobomba", categoriaId: cEq.id, tipoControl: "ACTIVO_MAYOR", serializado: true, tipoActivo: "MOTOBOMBA" } });
 
   // AW: perforación a percusión, la tienen todos los taladros. NQ/HQ: rotación.
@@ -59,53 +59,61 @@ async function main() {
   await insumo("INS-CEM", "Cemento", "SACO");
   await prisma.articulo.create({ data: { codigo: "HM-LLT36", nombre: "Llave de tubo 36\"", categoriaId: cHerr.id, tipoControl: "HERRAMIENTA_MANUAL", serializado: false } });
 
-  const desconocido = { confianza: "DESCONOCIDO" as const };
   await registrarEntrada({
     usuarioId: supervisor.id,
     bodegaId: bodega.id,
     tipo: "AJUSTE",
-    observaciones: "Inventario inicial de la flota",
+    observaciones: "Inventario inicial de insumos",
     lineas: [
-      {
-        articuloId: taladro.id,
-        items: [
-          { ...RAMROD, lineasHabilitadas: ["AW", "NQ", "HQ"] as Linea[] },
-          ...[2, 3, 4].map((n) => ({
-            codigoInterno: `TAL-0${n}`,
-            lineasHabilitadas: ["AW", "NQ"] as Linea[],
-            datosTecnicos: { marca: desconocido, modelo: desconocido },
-          })),
-        ],
-      },
-      { articuloId: tripode.id, items: [1, 2, 3].map((n) => ({ codigoInterno: `TRI-0${n}` })) },
-      { articuloId: motobomba.id, items: [1, 2, 3, 4, 5, 6].map((n) => ({ codigoInterno: `MOT-0${n}` })) },
       { articuloId: bentonita.id, cantidad: 80 },
       { articuloId: polimero.id, cantidad: 12 },
     ],
   });
-  // Hoja de vida del RAMROD: planes y mantenimientos realizados.
-  const ramrod = await prisma.item.findUniqueOrThrow({ where: { codigoInterno: RAMROD.codigoInterno } });
-  const ultimo = (texto: RegExp) =>
-    MANTENIMIENTOS_RAMROD.filter(([, , d]) => texto.test(d.toLowerCase())).map(([f]) => new Date(f)).sort((a, b) => +b - +a)[0];
-  const ultimas: Record<string, Date | undefined> = {
-    "Cambio de aceite de motor y filtros": ultimo(/aceites y filtros|aceite de transmisión, motor/),
-    "Cambio de aceite hidráulico": ultimo(/aceite hidráulico/),
-    "Cambio de aceite de transmisión": ultimo(/aceite de transmisión/),
-  };
-  for (const plan of PLANES_RAMROD) {
-    await prisma.planMantenimiento.create({ data: { ...plan, itemId: ramrod.id, ultimaEjecucion: ultimas[plan.actividad] } });
+
+  // Flota: equipos con hoja de vida + los que aún no tienen información.
+  const articuloDe = { "EQ-TAL": taladro.id, "EQ-TRI": tripode.id };
+  for (const eq of EQUIPOS) {
+    await registrarEntrada({
+      usuarioId: supervisor.id,
+      bodegaId: bodega.id,
+      tipo: "AJUSTE",
+      observaciones: `Registro inicial de ${eq.codigoInterno} ${eq.nombre ?? ""}`.trim(),
+      lineas: [
+        {
+          articuloId: articuloDe[eq.articulo],
+          items: [
+            {
+              codigoInterno: eq.codigoInterno,
+              nombre: eq.nombre,
+              codigoHojaVida: eq.codigoHojaVida,
+              marca: eq.datosTecnicos.marca?.valor as string | undefined,
+              modelo: eq.datosTecnicos.modelo?.valor as string | undefined,
+              lineasHabilitadas: eq.lineasHabilitadas,
+              datosTecnicos: eq.datosTecnicos,
+              notas: eq.notas,
+            },
+          ],
+        },
+      ],
+    });
+    const item = await prisma.item.findUniqueOrThrow({ where: { codigoInterno: eq.codigoInterno } });
+    for (const { patron: _p, ...plan } of eq.planes) {
+      await prisma.planMantenimiento.create({ data: { ...plan, itemId: item.id, ultimaEjecucion: ultimaEjecucion({ ...plan, patron: _p }, eq.mantenimientos) } });
+    }
+    await prisma.ordenMantenimiento.createMany({
+      data: eq.mantenimientos.map(([fecha, tipo, descripcion, lugar, insumos]) => ({ itemId: item.id, tipo, fecha: new Date(fecha), descripcion, lugar, insumos })),
+    });
   }
-  await prisma.ordenMantenimiento.createMany({
-    data: MANTENIMIENTOS_RAMROD.map(([fecha, tipo, descripcion, lugar, insumos]) => ({
-      itemId: ramrod.id,
-      tipo,
-      fecha: new Date(fecha),
-      descripcion,
-      lugar,
-      insumos,
-    })),
+  await registrarEntrada({
+    usuarioId: supervisor.id,
+    bodegaId: bodega.id,
+    tipo: "AJUSTE",
+    observaciones: "Equipos sin hoja de vida todavía",
+    lineas: [
+      { articuloId: tripode.id, items: [2, 3].map((n) => ({ codigoInterno: `TRI-0${n}`, lineasHabilitadas: ["AW"] as Linea[] })) },
+      { articuloId: motobomba.id, items: [1, 2, 3, 4, 5, 6].map((n) => ({ codigoInterno: `MOT-0${n}` })) },
+    ],
   });
-  await prisma.proveedor.create({ data: { nit: "811043176-4", nombre: "INT. ING. SUPERVISION S.A.S" } });
   console.log("Datos de ejemplo cargados.");
 }
 

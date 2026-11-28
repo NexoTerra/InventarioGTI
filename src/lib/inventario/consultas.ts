@@ -1,5 +1,6 @@
 /** Consultas de lectura: alertas, existencias y estado de taladros. */
 import { prisma } from "@/lib/db";
+import { TIPOS_PERFORACION } from "./fichas";
 
 /** Alerta de stock mínimo: valor por defecto cuando el artículo no tiene uno propio. */
 export const STOCK_MINIMO_POR_DEFECTO = 2;
@@ -30,7 +31,7 @@ const TIPOS_CORTE = ["BROCA", "ZAPATA", "ESCARIADOR"] as const;
 /** Estado de cada taladro: dónde está y cuántas herramientas de corte tiene por línea (x/2). */
 export async function estadoTaladros() {
   const taladros = await prisma.item.findMany({
-    where: { articulo: { tipoActivo: "TALADRO" } },
+    where: { articulo: { tipoActivo: { in: TIPOS_PERFORACION } } },
     include: { ubicacion: { include: { proyecto: true } }, ubicacionPropia: true },
     orderBy: { codigoInterno: "asc" },
   });

@@ -8,12 +8,15 @@ import { guardarFicha } from "../../acciones";
 
 const LINEAS = ["AW", "AQ", "BQ", "NQ", "HQ", "PQ"];
 
-export function FormFicha(p: { itemId: string; nombre: string; esTaladro: boolean; lineas: string[]; campos: CampoFicha[]; datos: DatosTecnicos }) {
+export function FormFicha(p: { itemId: string; nombre: string; codigoHojaVida: string; esTaladro: boolean; lineas: string[]; campos: CampoFicha[]; datos: DatosTecnicos }) {
   const [r, a, pend] = useActionState<Respuesta, FormData>(guardarFicha.bind(null, p.itemId), null);
   return (
     <form action={a} className="space-y-4">
       <Campo etiqueta="Nombre con el que se conoce el equipo">
         <input name="nombre" defaultValue={p.nombre} className={clasesCampo} placeholder="JOY RAMROD" />
+      </Campo>
+      <Campo etiqueta="Código de la hoja de vida">
+        <input name="codigoHojaVida" defaultValue={p.codigoHojaVida} className={`${clasesCampo} uppercase`} placeholder="GTI-EXP-EQU-001" />
       </Campo>
       {p.esTaladro && (
         <fieldset>

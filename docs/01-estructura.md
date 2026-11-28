@@ -204,6 +204,10 @@ Propuesta inicial (a confirmar):
 | Línea AW | Perforación a **percusión**; la tienen **todos los taladros**. NQ y HQ son de rotación. La regla de oro aplica por línea, también en AW. |
 | Serial de taladros | Los taladros **no tienen serial propio**; se registra el **serial del motor** en la ficha. |
 | Pólizas | Pendiente definir si son por equipo o generales. Los documentos con vencimiento generan alerta 30 días antes. |
+| Flota con hoja de vida | TAL-01 JOY RAMROD (GTI-EXP-EQU-001), TAL-02 JOY (EQU-002), TAL-03 XY-1B (EQU-003), TAL-04 PETTY (solo ficha técnica), TRI-01 trípode HIEARNS HR186FS (EQU-006). 71 mantenimientos históricos cargados. |
+| Trípodes | Son **equipos de perforación a percusión** (línea AW): ubicación propia, regla de oro y la misma ficha GTI-EXP-EQU que los taladros. |
+| Plan anual | Cronograma GTI de 11 actividades (5 para trípode): mensual, trimestral (mar/jun/sep/dic), semestral (jun/dic), anual (dic). La «última ejecución» inicial se estimó del historial; se actualiza al registrar un mantenimiento y marcar la actividad cumplida. |
+| Carga de documentos | `npm run importar:documentos -- <carpeta>` clasifica los PDF por nombre (`GTI-<TIPO> <EQUIPO>.pdf`) y los adjunta a la hoja de vida; no duplica. Los PDF no se guardan en el repositorio. |
 | Hoja de vida | Formato propio **GTI-EXP-EQU-001**: datos generales, características técnicas, registro fotográfico, mantenimientos programados (horas y/o meses; alertas por meses porque no hay horómetro) y realizados (fecha, preventivo/correctivo, descripción, lugar, insumo). JOY RAMROD cargado con sus 29 mantenimientos. |
 | Valorización | **Solo cantidades** (los campos de costo quedan opcionales y no se usan). |
 | Correo de despachos | Un solo director. |

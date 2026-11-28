@@ -31,6 +31,9 @@ export function FormNuevoEquipo({ articulos, bodegas }: { articulos: { id: strin
       <Campo etiqueta="Código interno (vacío = automático)">
         <input name="codigo" className={`${clasesCampo} uppercase`} placeholder="TAL-05" />
       </Campo>
+      <Campo etiqueta="Código de la hoja de vida">
+        <input name="codigoHojaVida" className={`${clasesCampo} uppercase`} placeholder="GTI-EXP-EQU-007" />
+      </Campo>
       <Campo etiqueta="Nombre con el que se conoce">
         <input name="nombre" className={clasesCampo} placeholder="Ej. JOY RAMROD" />
       </Campo>

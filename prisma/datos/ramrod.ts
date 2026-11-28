@@ -35,14 +35,14 @@ export const RAMROD = {
   } satisfies DatosTecnicos,
 };
 
-export const PLANES_RAMROD = [
-  { actividad: "Cambio de aceite de motor y filtros", frecuenciaTexto: "Cada 500 horas de trabajo y/o cada 3 meses", frecuenciaHoras: 500, frecuenciaMeses: 3 },
-  { actividad: "Cambio de aceite de transmisión", frecuenciaTexto: "Cada 1000 horas de trabajo y/o cada 6 meses", frecuenciaHoras: 1000, frecuenciaMeses: 6 },
-  { actividad: "Cambio de aceite hidráulico", frecuenciaTexto: "Cada 1000 horas de trabajo y/o cada 6 meses", frecuenciaHoras: 1000, frecuenciaMeses: 6 },
+export const PLANES_RAMROD: { actividad: string; frecuenciaTexto: string; frecuenciaMeses?: number; frecuenciaHoras?: number; patron?: RegExp }[] = [
+  { actividad: "Cambio de aceite de motor y filtros", frecuenciaTexto: "Cada 500 horas de trabajo y/o cada 3 meses", frecuenciaHoras: 500, frecuenciaMeses: 3, patron: /aceites y filtros|aceite de transmisión, motor/ },
+  { actividad: "Cambio de aceite de transmisión", frecuenciaTexto: "Cada 1000 horas de trabajo y/o cada 6 meses", frecuenciaHoras: 1000, frecuenciaMeses: 6, patron: /aceite de transmisión/ },
+  { actividad: "Cambio de aceite hidráulico", frecuenciaTexto: "Cada 1000 horas de trabajo y/o cada 6 meses", frecuenciaHoras: 1000, frecuenciaMeses: 6, patron: /cambio de aceite hidráulico|, aceite hidráulico/ },
   { actividad: "Revisión general, engrase y tensión", frecuenciaTexto: "Cada jornada laboral" },
 ];
 
-type M = [fecha: string, tipo: TipoMantenimiento, descripcion: string, lugar: string, insumos?: string];
+export type M = [fecha: string, tipo: TipoMantenimiento, descripcion: string, lugar: string, insumos?: string];
 const P: TipoMantenimiento = "PREVENTIVO";
 const C: TipoMantenimiento = "CORRECTIVO";
 

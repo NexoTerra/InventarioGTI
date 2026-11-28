@@ -17,6 +17,7 @@ import {
 import { prisma } from "@/lib/db";
 import { ErrorNegocio, traducirErrorDB } from "./errores";
 import { calcularCompletitud, type DatosTecnicos } from "./completitud";
+import { esPerforadora } from "./fichas";
 import { eliminarArchivo, guardarArchivo, type ArchivoGuardado, type ArchivoSubido } from "@/lib/archivos";
 
 type Tx = Prisma.TransactionClient;
@@ -35,6 +36,7 @@ export const GESTIONA: Rol[] = ["SUPERVISOR", "ADMIN"];
 export type DatosItemNuevo = {
   codigoInterno?: string;
   nombre?: string;
+  codigoHojaVida?: string;
   serialFabricante?: string;
   marca?: string;
   modelo?: string;
@@ -122,13 +124,14 @@ async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: Estad
       articuloId: a.id,
       codigoInterno: d.codigoInterno ?? (await generarCodigo(tx, a)),
       nombre: d.nombre?.trim() || undefined,
+      codigoHojaVida: d.codigoHojaVida?.trim() || undefined,
       serialFabricante: serial,
       marca: d.marca,
       modelo: d.modelo,
       anioFabricacion: d.anioFabricacion,
       tipoCorte: a.tipoCorte,
       linea: a.linea,
-      lineasHabilitadas: d.lineasHabilitadas ?? (a.tipoActivo === "TALADRO" ? ["AW", ...(a.linea && a.linea !== "AW" ? [a.linea] : [])] : []),
+      lineasHabilitadas: d.lineasHabilitadas ?? (esPerforadora(a.tipoActivo) ? ["AW", ...(a.linea && a.linea !== "AW" ? [a.linea] : [])] : []),
       estado,
       ubicacionId,
       datosTecnicos: datosTecnicos as Prisma.InputJsonValue,
@@ -137,10 +140,11 @@ async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: Estad
       notas: d.notas,
     },
   });
-  // Todo taladro es también una ubicación.
-  if (a.tipoActivo === "TALADRO") {
+  // Todo equipo de perforación (taladro o trípode) es también una ubicación.
+  if (esPerforadora(a.tipoActivo)) {
     const nombre = item.nombre ? `${item.codigoInterno} ${item.nombre}` : item.codigoInterno;
-    await tx.ubicacion.create({ data: { tipo: "TALADRO", nombre: `Taladro ${nombre}`, taladroId: item.id } });
+    const clase = a.tipoActivo === "TRIPODE" ? "Trípode" : "Taladro";
+    await tx.ubicacion.create({ data: { tipo: "TALADRO", nombre: `${clase} ${nombre}`, taladroId: item.id } });
   }
   return item;
 }

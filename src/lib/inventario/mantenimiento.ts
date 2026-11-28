@@ -82,3 +82,25 @@ export async function mantenimientosPorVencer(diasAviso = 15, hoy = new Date()) 
     .map((x) => ({ ...x, vencido: x.proxima === null || x.proxima < hoy }))
     .sort((a, b) => (a.proxima?.getTime() ?? 0) - (b.proxima?.getTime() ?? 0));
 }
+
+/**
+ * Meses (1-12) en que se programa la actividad en el cronograma anual, como en el
+ * "Plan de mantenimiento preventivo anual" GTI: mensual = todos, trimestral = mar/jun/sep/dic,
+ * semestral = jun/dic, anual = dic. Sin frecuencia en meses (diario, cada jornada) = todos.
+ */
+export function mesesProgramados(frecuenciaMeses: number | null | undefined): number[] {
+  const f = frecuenciaMeses && frecuenciaMeses > 0 ? frecuenciaMeses : 1;
+  return Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => m % f === 0);
+}
+
+/** Alertas agrupadas por equipo para el tablero de inicio. */
+export async function alertasMantenimientoPorEquipo(diasAviso = 15, hoy = new Date()) {
+  const lista = await mantenimientosPorVencer(diasAviso, hoy);
+  const grupos = new Map<string, { item: (typeof lista)[number]["plan"]["item"]; vencidos: typeof lista; proximos: typeof lista; sinRegistro: typeof lista }>();
+  for (const x of lista) {
+    const g = grupos.get(x.plan.itemId) ?? { item: x.plan.item, vencidos: [], proximos: [], sinRegistro: [] };
+    (x.proxima === null ? g.sinRegistro : x.vencido ? g.vencidos : g.proximos).push(x);
+    grupos.set(x.plan.itemId, g);
+  }
+  return [...grupos.values()].sort((a, b) => a.item.codigoInterno.localeCompare(b.item.codigoInterno));
+}

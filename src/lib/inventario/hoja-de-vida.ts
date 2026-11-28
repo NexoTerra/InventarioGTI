@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { eliminarArchivo, guardarArchivo, type ArchivoSubido } from "@/lib/archivos";
 import { ErrorNegocio } from "./errores";
 import { calcularCompletitud, type DatosTecnicos } from "./completitud";
-import { FICHAS } from "./fichas";
+import { FICHAS, esPerforadora } from "./fichas";
 import { exigirGestion } from "./mantenimiento";
 
 const CONFIANZAS = ["CONOCIDO", "ESTIMADO", "DESCONOCIDO"] as const;
@@ -14,6 +14,7 @@ export async function actualizarFicha(p: {
   usuarioId: string;
   itemId: string;
   nombre?: string;
+  codigoHojaVida?: string;
   lineasHabilitadas?: Linea[];
   datos: DatosTecnicos;
 }) {
@@ -30,7 +31,7 @@ export async function actualizarFicha(p: {
     const confianza = CONFIANZAS.includes(d.confianza) ? d.confianza : "DESCONOCIDO";
     datos[clave] = valor === "" || valor === null || valor === undefined ? { confianza: "DESCONOCIDO" } : { valor, confianza };
   }
-  if (p.lineasHabilitadas && tipo === "TALADRO") {
+  if (p.lineasHabilitadas && esPerforadora(tipo)) {
     if (!p.lineasHabilitadas.length) throw new ErrorNegocio("DATOS_INVALIDOS", "El taladro debe tener al menos una línea");
     // No se puede quitar una línea mientras el taladro tenga herramienta de esa línea.
     const ub = await prisma.ubicacion.findUnique({ where: { taladroId: item.id } });
@@ -47,7 +48,8 @@ export async function actualizarFicha(p: {
       nombre: p.nombre !== undefined ? p.nombre.trim() || null : undefined,
       marca: texto("marca"),
       modelo: texto("modelo"),
-      lineasHabilitadas: tipo === "TALADRO" ? p.lineasHabilitadas : undefined,
+      lineasHabilitadas: esPerforadora(tipo) ? p.lineasHabilitadas : undefined,
+      codigoHojaVida: p.codigoHojaVida !== undefined ? p.codigoHojaVida.trim() || null : undefined,
       datosTecnicos: datos,
       completitudPct: calcularCompletitud(tipo, datos),
     },

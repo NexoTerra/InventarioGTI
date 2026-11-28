@@ -5,6 +5,10 @@
  */
 import type { TipoActivo } from "@prisma/client";
 
+/** Equipos de perforación: tienen líneas, regla de oro y son ubicación de su herramienta y tubería. */
+export const TIPOS_PERFORACION: TipoActivo[] = ["TALADRO", "TRIPODE"];
+export const esPerforadora = (t?: TipoActivo | null) => !!t && TIPOS_PERFORACION.includes(t);
+
 export type CampoFicha = { clave: string; etiqueta: string; grupo: "general" | "tecnica"; unidad?: string };
 
 const g = (clave: string, etiqueta: string, unidad?: string): CampoFicha => ({ clave, etiqueta, grupo: "general", unidad });
@@ -12,25 +16,28 @@ const t = (clave: string, etiqueta: string, unidad?: string): CampoFicha => ({ c
 
 const BASICOS = [g("descripcion", "Equipo"), g("marca", "Marca"), g("modelo", "Modelo")];
 
+const FICHA_PERFORACION: CampoFicha[] = [
+  ...BASICOS,
+  g("potenciaHP", "Potencia", "HP"),
+  g("motor", "Motor"),
+  g("tipoMotor", "Tipo de motor"),
+  g("serialMotor", "Serial del motor"),
+  g("color", "Color"),
+  t("dimensiones", "Dimensiones (L×A×H)"),
+  t("anguloPerforacion", "Ángulo de perforación"),
+  t("pesoKg", "Peso del equipo", "kg"),
+  t("rpm", "RPM"),
+  t("capacidadNQ", "Capacidad NQ", "m"),
+  t("capacidadHQ", "Capacidad HQ", "m"),
+  t("capacidadAW", "Capacidad AW", "m"),
+  t("velocidades", "Velocidades"),
+];
+
 export const FICHAS: Record<TipoActivo, CampoFicha[]> = {
   // Los taladros no tienen serial propio: se registra el del motor.
-  TALADRO: [
-    ...BASICOS,
-    g("potenciaHP", "Potencia", "HP"),
-    g("motor", "Motor"),
-    g("tipoMotor", "Tipo de motor"),
-    g("serialMotor", "Serial del motor"),
-    g("color", "Color"),
-    t("dimensiones", "Dimensiones (L×A×H)"),
-    t("anguloPerforacion", "Ángulo de perforación"),
-    t("pesoKg", "Peso del equipo", "kg"),
-    t("rpm", "RPM"),
-    t("capacidadNQ", "Capacidad NQ", "m"),
-    t("capacidadHQ", "Capacidad HQ", "m"),
-    t("capacidadAW", "Capacidad AW", "m"),
-    t("velocidades", "Velocidades"),
-  ],
-  TRIPODE: [...BASICOS, g("color", "Color"), t("material", "Material"), t("alturaM", "Altura", "m"), t("capacidadCargaKg", "Capacidad de carga", "kg"), t("pesoKg", "Peso", "kg")],
+  TALADRO: FICHA_PERFORACION,
+  // Los trípodes de percusión (ej. HIEARNS HR186FS) usan la misma ficha GTI-EXP-EQU.
+  TRIPODE: FICHA_PERFORACION,
   MOTOBOMBA: [
     ...BASICOS,
     g("motor", "Motor"),

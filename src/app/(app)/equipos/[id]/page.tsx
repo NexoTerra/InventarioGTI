@@ -16,6 +16,7 @@ const sumarMeses = (d: Date, m: number) => {
 };
 const TIPO_DOC: Record<string, string> = {
   FICHA_TECNICA: "Ficha técnica", HOJA_DE_VIDA: "Hoja de vida", PLAN_MANTENIMIENTO: "Plan de mantenimiento", MANUAL: "Manual",
+  PREOPERACIONAL: "Preoperacional", DOCUMENTO_LEGAL: "Documento legal",
   FACTURA: "Factura", MANIFIESTO_IMPORTACION: "Manifiesto de importación", CERTIFICADO: "Certificado", POLIZA: "Póliza",
   SOPORTE_MANTENIMIENTO: "Soporte de mantenimiento", ACTA_BAJA: "Acta de baja", ACTA_VENTA_CHATARRA: "Acta venta chatarra",
   REMISION: "Remisión", FOTO: "Foto", OTRO: "Otro",
@@ -96,6 +97,11 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
               Editar ficha
             </Link>
           )}
+          {item.planes.length > 0 && (
+            <Link href={`/equipos/${item.id}/plan`} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-50">
+              Plan anual
+            </Link>
+          )}
           <BotonImprimir />
         </div>
       </div>
@@ -108,7 +114,7 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
           <div className="text-sm text-emerald-700">FICHA TÉCNICA DE EQUIPOS DE PERFORACIÓN</div>
         </div>
         <div className="w-36 text-right text-[10px] whitespace-nowrap text-stone-500">
-          CÓDIGO: GTI-EXP-EQU-001
+          CÓDIGO: {item.codigoHojaVida ?? "—"}
           <br />
           VERSIÓN: 1
         </div>
@@ -130,6 +136,12 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
       <Seccion titulo="Características técnicas">
         <Tabla2 campos={campos.filter((c) => c.grupo === "tecnica")} datos={datos} />
       </Seccion>
+
+      {item.notas && (
+        <Seccion titulo="Observaciones">
+          <p className="text-sm text-stone-700">{item.notas}</p>
+        </Seccion>
+      )}
 
       <Seccion titulo="Registro fotográfico">
         {fotos.length === 0 ? (

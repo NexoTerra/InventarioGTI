@@ -113,6 +113,8 @@ enum TipoDocumento {
   MANIFIESTO_IMPORTACION
   SOPORTE_MANTENIMIENTO // factura o informe de un mantenimiento/reparación
   HOJA_DE_VIDA
+  PREOPERACIONAL
+  DOCUMENTO_LEGAL // contratos de compraventa, certificados de propiedad, autenticaciones
   FOTO
   OTRO
 }
@@ -230,6 +232,8 @@ model Item {
   codigoInterno    String     @unique
   /// Nombre con el que se conoce el equipo (ej. "JOY RAMROD").
   nombre           String?
+  /// Código del documento de hoja de vida de este equipo (ej. "GTI-EXP-EQU-002").
+  codigoHojaVida   String?
   serialFabricante String?
   marca            String?
   modelo           String?

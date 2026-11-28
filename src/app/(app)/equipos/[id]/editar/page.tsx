@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { exigirGestion } from "@/lib/sesion";
-import { FICHAS } from "@/lib/inventario/fichas";
+import { FICHAS, esPerforadora } from "@/lib/inventario/fichas";
 import type { DatosTecnicos } from "@/lib/inventario/completitud";
 import { Titulo, Tarjeta } from "@/components/ui";
 import { FormFicha } from "./form-ficha";
@@ -24,7 +24,8 @@ export default async function EditarFicha({ params }: { params: Promise<{ id: st
         <FormFicha
           itemId={id}
           nombre={item.nombre ?? ""}
-          esTaladro={item.articulo.tipoActivo === "TALADRO"}
+          esTaladro={esPerforadora(item.articulo.tipoActivo)}
+          codigoHojaVida={item.codigoHojaVida ?? ""}
           lineas={item.lineasHabilitadas}
           campos={FICHAS[item.articulo.tipoActivo]}
           datos={(item.datosTecnicos ?? {}) as DatosTecnicos}

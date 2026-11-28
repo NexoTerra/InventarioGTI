@@ -9,6 +9,7 @@ import { actualizarFicha, subirDocumento } from "@/lib/inventario/hoja-de-vida";
 import { crearPlanMantenimiento, registrarMantenimiento } from "@/lib/inventario/mantenimiento";
 import { registrarEntrada } from "@/lib/inventario/movimientos";
 import type { DatosTecnicos } from "@/lib/inventario/completitud";
+import { esPerforadora } from "@/lib/inventario/fichas";
 import type { ArchivoSubido } from "@/lib/archivos";
 import type { Respuesta } from "../registrar/acciones";
 
@@ -43,7 +44,7 @@ export async function guardarFicha(itemId: string, _: Respuesta, f: FormData): P
       datos[clave] = { valor: String(v), confianza: (texto(f, `confianza:${clave}`) || "CONOCIDO") as DatosTecnicos[string]["confianza"] };
     }
     const lineas = f.getAll("linea").map(String) as Linea[];
-    await actualizarFicha({ usuarioId: u.id, itemId, nombre: texto(f, "nombre"), datos, lineasHabilitadas: f.has("esTaladro") ? lineas : undefined });
+    await actualizarFicha({ usuarioId: u.id, itemId, nombre: texto(f, "nombre"), codigoHojaVida: texto(f, "codigoHojaVida").toUpperCase(), datos, lineasHabilitadas: f.has("esTaladro") ? lineas : undefined });
     return "Ficha guardada";
   });
   if (r?.ok) redirect(`/equipos/${itemId}`);
@@ -129,7 +130,8 @@ export async function crearEquipo(_: Respuesta, f: FormData): Promise<Respuesta>
             {
               codigoInterno: texto(f, "codigo").toUpperCase() || undefined,
               nombre: texto(f, "nombre"),
-              lineasHabilitadas: articulo.tipoActivo === "TALADRO" ? (f.getAll("linea").map(String) as Linea[]) : undefined,
+              lineasHabilitadas: esPerforadora(articulo.tipoActivo) ? (f.getAll("linea").map(String) as Linea[]) : undefined,
+              codigoHojaVida: texto(f, "codigoHojaVida").toUpperCase(),
             },
           ],
         },

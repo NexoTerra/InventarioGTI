@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { estadoTaladros, pendientes } from "@/lib/inventario/consultas";
-import { mantenimientosPorVencer } from "@/lib/inventario/mantenimiento";
+import { alertasMantenimientoPorEquipo } from "@/lib/inventario/mantenimiento";
 import { documentosPorVencer } from "@/lib/inventario/hoja-de-vida";
 import { Etiqueta, Tarjeta, Titulo, Vacio, fecha, fmt } from "@/components/ui";
 
@@ -8,25 +8,32 @@ const fechaCorta = (d: Date) => d.toLocaleDateString("es-CO", { timeZone: "UTC" 
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ sinPermiso?: string }> }) {
   const { sinPermiso } = await searchParams;
-  const [p, taladros, mant, docs] = await Promise.all([pendientes(), estadoTaladros(), mantenimientosPorVencer(), documentosPorVencer()]);
+  const [p, taladros, mant, docs] = await Promise.all([pendientes(), estadoTaladros(), alertasMantenimientoPorEquipo(), documentosPorVencer()]);
   return (
     <>
       <Titulo sub="Lo que requiere atención hoy">Inicio</Titulo>
       {sinPermiso && <p className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">Esa sección es solo para el supervisor.</p>}
       <div className="grid gap-4 md:grid-cols-2">
-        <Tarjeta titulo={`Mantenimientos programados (${mant.length})`}>
+        <Tarjeta titulo="Mantenimientos programados">
           {mant.length === 0 ? (
             <Vacio>Ningún mantenimiento vencido ni próximo</Vacio>
           ) : (
             <ul className="divide-y divide-stone-100 text-sm">
-              {mant.map((m) => (
-                <li key={m.plan.id} className="flex items-center justify-between gap-2 py-2">
-                  <Link href={`/equipos/${m.plan.itemId}`} className="hover:underline">
-                    <strong>{m.plan.item.codigoInterno}</strong> · {m.plan.actividad}
+              {mant.map((g) => (
+                <li key={g.item.id} className="py-2">
+                  <Link href={`/equipos/${g.item.id}`} className="font-medium hover:underline">
+                    {g.item.codigoInterno} {g.item.nombre && `· ${g.item.nombre}`}
                   </Link>
-                  <Etiqueta tono={m.vencido ? "rojo" : "ambar"}>
-                    {m.proxima ? `${m.vencido ? "Venció" : "Vence"} ${fechaCorta(m.proxima)}` : "Sin registro"}
-                  </Etiqueta>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {g.vencidos.length > 0 && <Etiqueta tono="rojo">{g.vencidos.length} vencido(s)</Etiqueta>}
+                    {g.proximos.length > 0 && <Etiqueta tono="ambar">{g.proximos.length} próximo(s)</Etiqueta>}
+                    {g.sinRegistro.length > 0 && <Etiqueta>{g.sinRegistro.length} sin registro</Etiqueta>}
+                  </div>
+                  {g.vencidos.slice(0, 2).map((v) => (
+                    <p key={v.plan.id} className="mt-1 text-xs text-stone-500">
+                      {v.plan.actividad} — venció {fechaCorta(v.proxima!)}
+                    </p>
+                  ))}
                 </li>
               ))}
             </ul>
@@ -105,7 +112,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           </p>
         </Tarjeta>
 
-        <Tarjeta titulo="Taladros">
+        <Tarjeta titulo="Equipos de perforación">
           <ul className="divide-y divide-stone-100 text-sm">
             {taladros.map(({ taladro, porLinea }) => (
               <li key={taladro.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
