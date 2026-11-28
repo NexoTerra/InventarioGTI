@@ -17,11 +17,11 @@ export default async function Administracion() {
     <>
       <Titulo>Administración</Titulo>
       <Tarjeta titulo="Usuarios" className="mb-4">
-        <p className="mb-3 text-sm text-stone-500">Solo entran los correos registrados aquí, con su cuenta Microsoft.</p>
-        <ul className="mb-4 divide-y divide-stone-100 text-sm">
+        <p className="mb-3 text-sm text-tenue">Solo entran los correos registrados aquí, con su cuenta Microsoft.</p>
+        <ul className="mb-4 divide-y divide-borde text-sm">
           {usuarios.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
-              <span className={`flex-1 ${u.activo ? "" : "text-stone-400 line-through"}`}>
+              <span className={`flex-1 ${u.activo ? "" : "text-tenue line-through"}`}>
                 {u.nombre} · {u.email}
               </span>
               <Etiqueta tono={u.rol === "SUPERVISOR" ? "ambar" : u.rol === "ADMIN" ? "azul" : "gris"}>{ROL[u.rol]}</Etiqueta>
@@ -36,7 +36,7 @@ export default async function Administracion() {
         <FormUsuario />
       </Tarjeta>
       <Tarjeta titulo={`Proyectos activos (${proyectos.length})`} className="mb-4">
-        <ul className="mb-4 divide-y divide-stone-100 text-sm">
+        <ul className="mb-4 divide-y divide-borde text-sm">
           {proyectos.map((p) => (
             <li key={p.id} className="flex items-center gap-3 py-2">
               <span className="flex-1">

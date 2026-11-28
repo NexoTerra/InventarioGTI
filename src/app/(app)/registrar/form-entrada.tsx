@@ -103,7 +103,7 @@ export function FormEntrada({ datos }: { datos: DatosFormulario }) {
       </Campo>
 
       {lineas.length > 0 && (
-        <ul className="divide-y divide-stone-100 rounded-md border border-stone-200">
+        <ul className="divide-y divide-borde rounded-md border border-borde">
           {lineas.map((l) => {
             const a = art(l.articuloId);
             const pideSeriales = a.serializado && a.tipoCorte !== "ESCARIADOR";
@@ -115,7 +115,7 @@ export function FormEntrada({ datos }: { datos: DatosFormulario }) {
                   {!pideSeriales && (
                     <>
                       <input type="number" min={a.serializado ? 1 : 0.001} step={a.serializado ? 1 : "any"} className={`${clasesCampo} w-28`} value={l.cantidad} onChange={(e) => set({ cantidad: Number(e.target.value) })} required />
-                      <span className="text-stone-500">{a.unidad}</span>
+                      <span className="text-tenue">{a.unidad}</span>
                     </>
                   )}
                   <button type="button" className="text-red-700" onClick={() => setLineas((ls) => ls.filter((x) => x.key !== l.key))}>
@@ -132,7 +132,7 @@ export function FormEntrada({ datos }: { datos: DatosFormulario }) {
                       onChange={(e) => set({ seriales: e.target.value })}
                       required
                     />
-                    <p className="mt-1 text-xs text-stone-500">{seriales(l.seriales).length} unidad(es)</p>
+                    <p className="mt-1 text-xs text-tenue">{seriales(l.seriales).length} unidad(es)</p>
                   </div>
                 )}
               </li>

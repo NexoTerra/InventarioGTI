@@ -15,7 +15,7 @@ export default async function Inventario() {
           <Tarjeta key={categoria} titulo={categoria}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs text-stone-500">
+                <thead className="text-left text-xs text-tenue">
                   <tr>
                     <th className="py-1 pr-3">Código</th>
                     <th className="py-1 pr-3">Artículo</th>
@@ -24,10 +24,10 @@ export default async function Inventario() {
                     <th className="py-1">Dónde está</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-borde">
                   {items.map((f) => (
                     <tr key={f.articulo.id}>
-                      <td className="py-2 pr-3 font-mono text-xs">{f.articulo.codigo}</td>
+                      <td className="py-2 pr-3 font-mono text-sm">{f.articulo.codigo}</td>
                       <td className="py-2 pr-3">
                         {f.articulo.nombre}
                         {f.bajoMinimo && (
@@ -40,7 +40,7 @@ export default async function Inventario() {
                         {fmt(f.enBodega)} {f.articulo.unidad}
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums">{fmt(f.total)}</td>
-                      <td className="py-2 text-xs text-stone-600">
+                      <td className="py-2 text-xs text-tenue">
                         {f.ubicaciones.map((u) => `${u.nombre}: ${fmt(u.cantidad)}`).join(" · ") || "—"}
                       </td>
                     </tr>

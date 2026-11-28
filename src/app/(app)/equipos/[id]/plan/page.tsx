@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { mesesProgramados } from "@/lib/inventario/mantenimiento";
 import type { DatosTecnicos } from "@/lib/inventario/completitud";
 import { BotonImprimir } from "../imprimir";
+import { EncabezadoGTI } from "@/components/ui";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
@@ -24,66 +25,55 @@ export default async function PlanAnual({ params, searchParams }: { params: Prom
   const mesesConPreventivo = new Set(item.ordenes.filter((o) => o.tipo === "PREVENTIVO").map((o) => o.fecha.getUTCMonth() + 1));
 
   return (
-    <article className="bg-white p-4 shadow-sm md:p-8 print:p-0 print:shadow-none">
+    <article className="rounded-xl border border-borde bg-superficie p-4 shadow-suave md:p-8 print:border-0 print:p-0 print:shadow-none">
       <style>{"@media print { @page { size: letter landscape; } }"}</style>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link href={`/equipos/${id}`} className="text-sm text-stone-500 hover:underline">
+        <Link href={`/equipos/${id}`} className="text-sm text-tenue hover:underline">
           ← Hoja de vida
         </Link>
         <div className="flex items-center gap-2 text-sm">
-          <Link href={`?anio=${anio - 1}`} className="rounded border border-stone-300 px-2 py-1">
+          <Link href={`?anio=${anio - 1}`} className="rounded border border-borde px-2 py-1">
             ← {anio - 1}
           </Link>
-          <Link href={`?anio=${anio + 1}`} className="rounded border border-stone-300 px-2 py-1">
+          <Link href={`?anio=${anio + 1}`} className="rounded border border-borde px-2 py-1">
             {anio + 1} →
           </Link>
           <BotonImprimir />
         </div>
       </div>
-      <header className="flex items-center justify-between border-b-4 border-emerald-600 pb-3">
-        <div className="w-36 text-xs font-bold text-emerald-700">geotech</div>
-        <div className="text-center">
-          <div className="text-lg font-bold">GEOTECH INGENIERÍA S.A.S.</div>
-          <div className="text-sm text-emerald-700">PLAN DE MANTENIMIENTO PREVENTIVO ANUAL — {anio}</div>
-        </div>
-        <div className="w-36 whitespace-nowrap text-right text-[10px] text-stone-500">
-          CÓDIGO: {item.codigoHojaVida ?? "—"}
-          <br />
-          VERSIÓN: 1
-        </div>
-      </header>
+      <EncabezadoGTI subtitulo={`PLAN DE MANTENIMIENTO PREVENTIVO ANUAL — ${anio}`} codigo={item.codigoHojaVida} />
       <table className="mt-4 w-full border-collapse text-sm">
         <tbody>
           <tr>
-            <th className="w-32 border border-stone-300 bg-stone-50 px-2 py-1 text-left text-xs">EQUIPO:</th>
-            <td colSpan={3} className="border border-stone-300 px-2 py-1">
+            <th className="w-32 border border-borde bg-lienzo px-2 py-1 text-left text-xs">EQUIPO:</th>
+            <td colSpan={3} className="border border-borde px-2 py-1">
               {v("descripcion") || item.codigoInterno} {item.nombre && `(${item.codigoInterno} · ${item.nombre})`}
             </td>
           </tr>
           <tr>
-            <th className="border border-stone-300 bg-stone-50 px-2 py-1 text-left text-xs">MARCA:</th>
-            <td className="border border-stone-300 px-2 py-1">{v("marca")}</td>
-            <th className="w-32 border border-stone-300 bg-stone-50 px-2 py-1 text-left text-xs">MODELO:</th>
-            <td className="border border-stone-300 px-2 py-1">{v("modelo")}</td>
+            <th className="border border-borde bg-lienzo px-2 py-1 text-left text-xs">MARCA:</th>
+            <td className="border border-borde px-2 py-1">{v("marca")}</td>
+            <th className="w-32 border border-borde bg-lienzo px-2 py-1 text-left text-xs">MODELO:</th>
+            <td className="border border-borde px-2 py-1">{v("modelo")}</td>
           </tr>
           <tr>
-            <th className="border border-stone-300 bg-stone-50 px-2 py-1 text-left text-xs">MOTOR:</th>
-            <td colSpan={3} className="border border-stone-300 px-2 py-1">
+            <th className="border border-borde bg-lienzo px-2 py-1 text-left text-xs">MOTOR:</th>
+            <td colSpan={3} className="border border-borde px-2 py-1">
               {v("motor")} {v("serialMotor") && `(${v("serialMotor")})`}
             </td>
           </tr>
         </tbody>
       </table>
-      <h2 className="mt-6 mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Cronograma anual de mantenimiento</h2>
+      <h2 className="mt-6 mb-2 font-display text-sm font-semibold uppercase tracking-wide text-marca">Cronograma anual de mantenimiento</h2>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-xs">
+        <table className="w-full border-collapse text-sm print:text-xs">
           <thead>
-            <tr className="bg-stone-50 text-stone-500">
-              <th className="border border-stone-300 px-1 py-1">#</th>
-              <th className="border border-stone-300 px-2 py-1 text-left">ACTIVIDAD DE MANTENIMIENTO</th>
-              <th className="border border-stone-300 px-2 py-1 text-left">FRECUENCIA</th>
+            <tr className="bg-lienzo text-tenue">
+              <th className="border border-borde px-1 py-1">#</th>
+              <th className="border border-borde px-2 py-1 text-left">ACTIVIDAD DE MANTENIMIENTO</th>
+              <th className="border border-borde px-2 py-1 text-left">FRECUENCIA</th>
               {MESES.map((m) => (
-                <th key={m} className="w-8 border border-stone-300 px-1 py-1">
+                <th key={m} className="w-8 border border-borde px-1 py-1">
                   {m}
                 </th>
               ))}
@@ -94,11 +84,11 @@ export default async function PlanAnual({ params, searchParams }: { params: Prom
               const meses = mesesProgramados(p.frecuenciaMeses);
               return (
                 <tr key={p.id}>
-                  <td className="border border-stone-300 px-1 py-1 text-center">{i + 1}</td>
-                  <td className="border border-stone-300 px-2 py-1">{p.actividad}</td>
-                  <td className="border border-stone-300 px-2 py-1">{p.frecuenciaTexto}</td>
+                  <td className="border border-borde px-1 py-1 text-center">{i + 1}</td>
+                  <td className="border border-borde px-2 py-1">{p.actividad}</td>
+                  <td className="border border-borde px-2 py-1">{p.frecuenciaTexto}</td>
                   {MESES.map((_, m) => (
-                    <td key={m} className="border border-stone-300 text-center font-bold">
+                    <td key={m} className={`border border-borde text-center font-semibold ${meses.includes(m + 1) ? "bg-marca-suave text-marca print:[print-color-adjust:exact]" : ""}`}>
                       {meses.includes(m + 1) ? "✕" : ""}
                     </td>
                   ))}
@@ -108,13 +98,13 @@ export default async function PlanAnual({ params, searchParams }: { params: Prom
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-stone-500">
+      <p className="mt-2 text-xs text-tenue">
         Mes programado para ejecutar la actividad. Plan propuesto: ajustar según las condiciones de campo.
         {mesesConPreventivo.size > 0 && ` Meses de ${anio} con mantenimiento preventivo registrado: ${[...mesesConPreventivo].sort((a, b) => a - b).map((m) => MESES[m - 1]).join(", ")}.`}
       </p>
-      <div className="mt-16 grid grid-cols-3 gap-8 text-center text-xs text-stone-500">
+      <div className="mt-16 grid grid-cols-3 gap-8 text-center text-xs text-tenue">
         {["Elaborado por", "Revisado por", "Aprobado por"].map((t) => (
-          <div key={t} className="border-t border-stone-400 pt-1">
+          <div key={t} className="border-t border-slate-400 pt-1">
             {t}
           </div>
         ))}

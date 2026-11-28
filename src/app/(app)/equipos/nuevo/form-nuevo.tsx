@@ -39,7 +39,7 @@ export function FormNuevoEquipo({ articulos, bodegas }: { articulos: { id: strin
       </Campo>
       {esTaladro && (
         <fieldset className="md:col-span-2">
-          <legend className="mb-1 text-sm font-medium text-stone-700">Líneas que perfora</legend>
+          <legend className="mb-1 text-sm font-medium text-tinta-suave">Líneas que perfora</legend>
           {["AW", "NQ", "HQ"].map((l) => (
             <label key={l} className="mr-4 inline-flex items-center gap-1 text-sm">
               <input type="checkbox" name="linea" value={l} defaultChecked={l !== "HQ"} /> {l}

@@ -1,33 +1,54 @@
+import Link from "next/link";
 import { signOut } from "@/auth";
 import { exigirUsuario } from "@/lib/sesion";
 import { Navegacion } from "./navegacion";
 
 export const dynamic = "force-dynamic";
 
+const ROL: Record<string, string> = { SUPERVISOR: "Supervisor / almacenista", ADMIN: "Administrador", DIRECTOR: "Director", CONSULTA: "Consulta" };
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await exigirUsuario();
+  const iniciales = u.nombre
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
   return (
     <div className="min-h-screen md:flex">
-      <aside className="flex flex-col bg-stone-900 p-4 md:min-h-screen md:w-60 md:shrink-0 print:hidden">
-        <div className="mb-4 px-3">
-          <div className="text-lg font-bold text-white">InventarioGTI</div>
-          <div className="text-xs text-stone-400">Geotech Ingeniería</div>
+      <aside className="z-10 flex flex-col md:sticky md:top-0 border-b border-borde bg-superficie md:h-screen md:w-64 md:shrink-0 md:border-r md:border-b-0 print:hidden">
+        <Link href="/" className="flex items-center gap-3 px-5 py-4 md:py-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/marca/logo.png" alt="Geotech Ingeniería" className="h-11 w-auto md:h-14" />
+          <span className="font-display text-sm font-semibold leading-tight text-tinta-suave">
+            Inventario
+            <br />
+            de equipos
+          </span>
+        </Link>
+        <div className="px-3 pb-3 md:flex-1 md:overflow-y-auto">
+          <Navegacion esSupervisor={u.rol === "SUPERVISOR"} gestiona={u.rol === "SUPERVISOR" || u.rol === "ADMIN"} />
         </div>
-        <Navegacion esSupervisor={u.rol === "SUPERVISOR"} gestiona={u.rol === "SUPERVISOR" || u.rol === "ADMIN"} />
-        <div className="mt-4 border-t border-stone-700 px-3 pt-4 text-xs text-stone-400 md:mt-auto">
-          <div className="text-stone-200">{u.nombre}</div>
-          <div>{u.email}</div>
+        <div className="hidden items-center gap-3 border-t border-borde px-5 py-4 md:flex">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marca-suave text-sm font-semibold text-marca">{iniciales}</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-medium text-tinta">{u.nombre}</div>
+            <div className="truncate text-xs text-tenue">{ROL[u.rol]}</div>
+          </div>
           <form
             action={async () => {
               "use server";
               await signOut({ redirectTo: "/ingresar" });
             }}
           >
-            <button className="mt-2 underline hover:text-white">Cerrar sesión</button>
+            <button className="rounded-md px-2 py-1 text-xs text-tenue hover:bg-lienzo hover:text-tinta" title={`Cerrar sesión (${u.email})`}>
+              Salir
+            </button>
           </form>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-6xl p-4 md:p-8 print:max-w-none print:p-0">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-10 md:py-10 print:max-w-none print:p-0">{children}</main>
     </div>
   );
 }

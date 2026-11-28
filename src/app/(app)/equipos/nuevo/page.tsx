@@ -13,7 +13,7 @@ export default async function NuevoEquipo() {
   ]);
   return (
     <>
-      <Link href="/equipos" className="text-sm text-stone-500 hover:underline">
+      <Link href="/equipos" className="text-sm text-tenue hover:underline">
         ← Equipos
       </Link>
       <Titulo sub="Registra un equipo existente (taladro, trípode, motobomba…). Después se completa su ficha.">Nuevo equipo</Titulo>

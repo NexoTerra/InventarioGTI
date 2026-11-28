@@ -4,7 +4,7 @@ import { hojaDeVida } from "@/lib/inventario/hoja-de-vida";
 import { FICHAS } from "@/lib/inventario/fichas";
 import type { DatosTecnicos } from "@/lib/inventario/completitud";
 import { usuarioActual, puedeGestionar } from "@/lib/sesion";
-import { ESTADO_ITEM, Etiqueta, TIPO_MOVIMIENTO, fecha } from "@/components/ui";
+import { ESTADO_ITEM, EncabezadoGTI, Etiqueta, TIPO_MOVIMIENTO, fecha } from "@/components/ui";
 import { FormDocumento, FormMantenimiento, FormPlan } from "../formularios";
 import { BotonImprimir } from "./imprimir";
 
@@ -26,16 +26,16 @@ function Celda({ etiqueta, dato, unidad }: { etiqueta: string; dato?: DatosTecni
   const tiene = dato?.valor !== undefined && dato?.valor !== null && dato?.valor !== "";
   return (
     <>
-      <th className="w-1/4 border border-stone-300 bg-stone-50 px-2 py-1.5 text-left text-xs font-semibold uppercase">{etiqueta}:</th>
-      <td className="w-1/4 border border-stone-300 px-2 py-1.5 text-sm">
+      <th className="w-1/4 border border-borde bg-lienzo px-2 py-1.5 text-left text-xs font-semibold uppercase">{etiqueta}:</th>
+      <td className="w-1/4 border border-borde px-2 py-1.5 text-sm">
         {tiene ? (
           <>
             {String(dato!.valor)}
             {unidad && ` ${unidad}`}
-            {dato!.confianza === "ESTIMADO" && <span className="ml-1 text-xs text-amber-700 print:text-stone-500">(estimado)</span>}
+            {dato!.confianza === "ESTIMADO" && <span className="ml-1 text-xs text-amber-700 print:text-tenue">(estimado)</span>}
           </>
         ) : (
-          <span className="text-xs text-red-700 print:text-stone-400">Desconocido</span>
+          <span className="text-xs text-red-700 print:text-tenue">Desconocido</span>
         )}
       </td>
     </>
@@ -53,7 +53,7 @@ function Tabla2({ campos, datos }: { campos: { clave: string; etiqueta: string; 
             {f.map((c) => (
               <Celda key={c.clave} etiqueta={c.etiqueta} dato={datos[c.clave]} unidad={c.unidad} />
             ))}
-            {f.length === 1 && <td colSpan={2} className="border border-stone-300" />}
+            {f.length === 1 && <td colSpan={2} className="border border-borde" />}
           </tr>
         ))}
       </tbody>
@@ -64,7 +64,7 @@ function Tabla2({ campos, datos }: { campos: { clave: string; etiqueta: string; 
 function Seccion({ titulo, children, sinImprimir }: { titulo: string; children: React.ReactNode; sinImprimir?: boolean }) {
   return (
     <section className={`mt-6 break-inside-avoid-page ${sinImprimir ? "print:hidden" : ""}`}>
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">{titulo}</h2>
+      <h2 className="mb-2 font-display text-sm font-semibold uppercase tracking-wide text-marca">{titulo}</h2>
       {children}
     </section>
   );
@@ -86,19 +86,19 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
   const est = ESTADO_ITEM[item.estado];
 
   return (
-    <article className="bg-white p-4 shadow-sm md:p-8 print:p-0 print:shadow-none">
+    <article className="rounded-xl border border-borde bg-superficie p-4 shadow-suave md:p-8 print:border-0 print:p-0 print:shadow-none">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link href="/equipos" className="text-sm text-stone-500 hover:underline">
+        <Link href="/equipos" className="text-sm text-tenue hover:underline">
           ← Equipos
         </Link>
         <div className="flex gap-2">
           {gestiona && tipo && (
-            <Link href={`/equipos/${item.id}/editar`} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-50">
+            <Link href={`/equipos/${item.id}/editar`} className="rounded-md border border-borde px-3 py-1.5 text-sm hover:bg-lienzo">
               Editar ficha
             </Link>
           )}
           {item.planes.length > 0 && (
-            <Link href={`/equipos/${item.id}/plan`} className="rounded-md border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-50">
+            <Link href={`/equipos/${item.id}/plan`} className="rounded-md border border-borde px-3 py-1.5 text-sm hover:bg-lienzo">
               Plan anual
             </Link>
           )}
@@ -106,28 +106,16 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      {/* Encabezado formato GTI-EXP-EQU-001 */}
-      <header className="flex items-center justify-between border-b-4 border-emerald-600 pb-3">
-        <div className="w-36 text-xs font-bold text-emerald-700">geotech</div>
-        <div className="text-center">
-          <div className="text-lg font-bold">GEOTECH INGENIERÍA S.A.S.</div>
-          <div className="text-sm text-emerald-700">FICHA TÉCNICA DE EQUIPOS DE PERFORACIÓN</div>
-        </div>
-        <div className="w-36 text-right text-[10px] whitespace-nowrap text-stone-500">
-          CÓDIGO: {item.codigoHojaVida ?? "—"}
-          <br />
-          VERSIÓN: 1
-        </div>
-      </header>
+      <EncabezadoGTI subtitulo="FICHA TÉCNICA DE EQUIPOS DE PERFORACIÓN" codigo={item.codigoHojaVida} />
 
       <div className="mt-4 flex flex-wrap items-baseline gap-3">
-        <h1 className="text-2xl font-semibold">
+        <h1 className="font-display text-2xl font-semibold">
           {item.codigoInterno} {item.nombre && `· ${item.nombre}`}
         </h1>
         <Etiqueta tono={est.tono}>{est.texto}</Etiqueta>
-        <span className="text-sm text-stone-500">{item.ubicacion.nombre}</span>
+        <span className="text-sm text-tenue">{item.ubicacion.nombre}</span>
         {item.lineasHabilitadas.length > 0 && <Etiqueta>Líneas {item.lineasHabilitadas.join(" · ")}</Etiqueta>}
-        <span className="text-sm text-stone-500 print:hidden">Ficha {item.completitudPct}% completa</span>
+        <span className="text-sm text-tenue print:hidden">Ficha {item.completitudPct}% completa</span>
       </div>
 
       <Seccion titulo="Datos generales">
@@ -139,13 +127,13 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
 
       {item.notas && (
         <Seccion titulo="Observaciones">
-          <p className="text-sm text-stone-700">{item.notas}</p>
+          <p className="text-sm text-tinta-suave">{item.notas}</p>
         </Seccion>
       )}
 
       <Seccion titulo="Registro fotográfico">
         {fotos.length === 0 ? (
-          <p className="text-sm text-stone-400">Sin fotos. Cárguelas en Documentos con tipo «Foto».</p>
+          <p className="text-sm text-tenue">Sin fotos. Cárguelas en Documentos con tipo «Foto».</p>
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {fotos.slice(0, 4).map((f) => (
@@ -164,9 +152,9 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
               const vencido = !!p.frecuenciaMeses && (!proxima || proxima < hoy);
               return (
                 <tr key={p.id}>
-                  <td className="border border-stone-300 px-2 py-1.5">{p.actividad}</td>
-                  <td className="border border-stone-300 px-2 py-1.5">{p.frecuenciaTexto}</td>
-                  <td className="border border-stone-300 px-2 py-1.5 text-xs print:hidden">
+                  <td className="border border-borde px-2 py-1.5">{p.actividad}</td>
+                  <td className="border border-borde px-2 py-1.5">{p.frecuenciaTexto}</td>
+                  <td className="border border-borde px-2 py-1.5 text-xs print:hidden">
                     {p.ultimaEjecucion && <>Último: {fechaCorta(p.ultimaEjecucion)}. </>}
                     {proxima && <>Próximo: {fechaCorta(proxima)} </>}
                     {vencido && <Etiqueta tono="rojo">{proxima ? "Vencido" : "Sin registro"}</Etiqueta>}
@@ -176,10 +164,10 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
             })}
           </tbody>
         </table>
-        {item.planes.length === 0 && <p className="text-sm text-stone-400">Sin mantenimientos programados</p>}
+        {item.planes.length === 0 && <p className="text-sm text-tenue">Sin mantenimientos programados</p>}
         {gestiona && (
           <details className="mt-3 print:hidden">
-            <summary className="cursor-pointer text-sm text-amber-800">+ Agregar mantenimiento programado</summary>
+            <summary className="cursor-pointer text-sm text-marca">+ Agregar mantenimiento programado</summary>
             <div className="mt-3">
               <FormPlan itemId={item.id} />
             </div>
@@ -193,39 +181,39 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
         </p>
         {gestiona && (
           <details className="mb-3 print:hidden">
-            <summary className="cursor-pointer text-sm text-amber-800">+ Registrar mantenimiento</summary>
-            <div className="mt-3 rounded-md border border-stone-200 p-3">
+            <summary className="cursor-pointer text-sm text-marca">+ Registrar mantenimiento</summary>
+            <div className="mt-3 rounded-md border border-borde p-3">
               <FormMantenimiento itemId={item.id} planes={item.planes.map((p) => ({ id: p.id, actividad: p.actividad }))} />
             </div>
           </details>
         )}
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="bg-stone-50 text-xs">
-              <th className="border border-stone-300 px-2 py-1 text-left">FECHA</th>
-              <th className="border border-stone-300 px-2 py-1">PREV.</th>
-              <th className="border border-stone-300 px-2 py-1">CORR.</th>
-              <th className="border border-stone-300 px-2 py-1 text-left">DESCRIPCIÓN</th>
-              <th className="border border-stone-300 px-2 py-1 text-left">LUGAR</th>
-              <th className="border border-stone-300 px-2 py-1 text-left">INSUMO</th>
+            <tr className="bg-lienzo text-xs">
+              <th className="border border-borde px-2 py-1 text-left">FECHA</th>
+              <th className="border border-borde px-2 py-1">PREV.</th>
+              <th className="border border-borde px-2 py-1">CORR.</th>
+              <th className="border border-borde px-2 py-1 text-left">DESCRIPCIÓN</th>
+              <th className="border border-borde px-2 py-1 text-left">LUGAR</th>
+              <th className="border border-borde px-2 py-1 text-left">INSUMO</th>
             </tr>
           </thead>
           <tbody>
             {item.ordenes.map((o) => (
               <tr key={o.id} className="break-inside-avoid">
-                <td className="border border-stone-300 px-2 py-1 whitespace-nowrap">{fechaCorta(o.fecha)}</td>
-                <td className="border border-stone-300 px-2 py-1 text-center">{o.tipo === "PREVENTIVO" ? "X" : ""}</td>
-                <td className="border border-stone-300 px-2 py-1 text-center">{o.tipo === "CORRECTIVO" ? "X" : ""}</td>
-                <td className="border border-stone-300 px-2 py-1">
+                <td className="border border-borde px-2 py-1 whitespace-nowrap">{fechaCorta(o.fecha)}</td>
+                <td className="border border-borde px-2 py-1 text-center">{o.tipo === "PREVENTIVO" ? "X" : ""}</td>
+                <td className="border border-borde px-2 py-1 text-center">{o.tipo === "CORRECTIVO" ? "X" : ""}</td>
+                <td className="border border-borde px-2 py-1">
                   {o.descripcion}
                   {o.documentos.map((d) => (
-                    <a key={d.id} href={d.archivoUrl} target="_blank" className="ml-2 text-xs text-amber-800 underline print:hidden" rel="noreferrer">
+                    <a key={d.id} href={d.archivoUrl} target="_blank" className="ml-2 text-xs text-marca underline print:hidden" rel="noreferrer">
                       soporte
                     </a>
                   ))}
                 </td>
-                <td className="border border-stone-300 px-2 py-1">{o.lugar}</td>
-                <td className="border border-stone-300 px-2 py-1">{o.insumos}</td>
+                <td className="border border-borde px-2 py-1">{o.lugar}</td>
+                <td className="border border-borde px-2 py-1">{o.insumos}</td>
               </tr>
             ))}
           </tbody>
@@ -246,9 +234,9 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
 
       <Seccion titulo="Documentos" sinImprimir>
         {documentos.length === 0 ? (
-          <p className="text-sm text-stone-400">Sin documentos</p>
+          <p className="text-sm text-tenue">Sin documentos</p>
         ) : (
-          <ul className="divide-y divide-stone-100 text-sm">
+          <ul className="divide-y divide-borde text-sm">
             {documentos.map((d) => {
               const vencido = d.fechaVencimiento && d.fechaVencimiento < hoy;
               return (
@@ -265,8 +253,8 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
         )}
         {gestiona && (
           <details className="mt-3">
-            <summary className="cursor-pointer text-sm text-amber-800">+ Cargar documento o foto</summary>
-            <div className="mt-3 rounded-md border border-stone-200 p-3">
+            <summary className="cursor-pointer text-sm text-marca">+ Cargar documento o foto</summary>
+            <div className="mt-3 rounded-md border border-borde p-3">
               <FormDocumento itemId={item.id} />
             </div>
           </details>
@@ -275,7 +263,7 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
 
       {movimientos.length > 0 && (
         <Seccion titulo="Últimos movimientos" sinImprimir>
-          <ul className="text-sm text-stone-600">
+          <ul className="text-sm text-tenue">
             {movimientos.map((m) => (
               <li key={m.id}>
                 {fecha(m.movimiento.fecha)} · #{m.movimiento.consecutivo} {TIPO_MOVIMIENTO[m.movimiento.tipo]} · {m.movimiento.origen?.nombre ?? "—"} → {m.movimiento.destino?.nombre ?? "—"}
@@ -286,7 +274,7 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
         </Seccion>
       )}
 
-      <footer className="mt-8 border-t border-stone-300 pt-2 text-center text-xs text-stone-500">
+      <footer className="mt-8 border-t border-borde pt-2 text-center text-xs text-tenue">
         Geotech Ingeniería S.A.S. — InventarioGTI · Documento generado: {hoy.toLocaleDateString("es-CO", { timeZone: "America/Bogota" })}
       </footer>
     </article>

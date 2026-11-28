@@ -1,13 +1,51 @@
 @import "tailwindcss";
 
+/*
+ * Identidad Geotech Ingeniería (guía de marca IKO):
+ * azul noche #010E2A · verde lima #81DB2E · verde #29AA5D · gris claro #F3F7F9.
+ * Se usan los tonos suaves: el gris claro como lienzo, el verde como único acento
+ * (oscurecido a #1E8549 para que el texto blanco cumpla contraste AA) y el azul noche para texto.
+ */
 @theme {
-  --color-marca: #b45309;
-  --color-marca-oscuro: #78350f;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-lienzo: #f3f7f9;
+  --color-superficie: #ffffff;
+  --color-borde: rgb(1 14 42 / 0.09);
+  --color-borde-fuerte: rgb(1 14 42 / 0.16);
+  --color-tinta: #010e2a;
+  --color-tinta-suave: #4b5568;
+  --color-tenue: #6b7488;
+
+  --color-marca: #1e8549;
+  --color-marca-hover: #186e3c;
+  --color-marca-claro: #29aa5d;
+  --color-marca-suave: #e9f6ee;
+  --color-lima: #81db2e;
+
+  --font-sans: "Nirmala UI", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: var(--font-quicksand), "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+
+  --shadow-suave: 0 1px 3px rgb(1 14 42 / 0.05), 0 1px 2px rgb(1 14 42 / 0.03);
 }
 
 body {
-  @apply bg-stone-50 text-stone-900;
+  @apply bg-lienzo text-tinta;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-marca-claro);
+  outline-offset: 2px;
+}
+
+/* Línea de marca: degradado lima → verde de la guía. */
+.linea-marca {
+  background: linear-gradient(90deg, var(--color-lima), var(--color-marca-claro));
 }
 
 @media print {

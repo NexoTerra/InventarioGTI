@@ -100,7 +100,7 @@ export function FormSalida({ datos, tipo }: { datos: DatosFormulario; tipo: Tipo
 
   return (
     <form action={accion} className="space-y-4">
-      <p className="text-sm text-stone-500">{regla.ayuda}</p>
+      <p className="text-sm text-tenue">{regla.ayuda}</p>
       <input type="hidden" name="datos" value={payload} />
       <div className="grid gap-4 md:grid-cols-2">
         <Campo etiqueta={regla.destino ? "Desde" : "Ubicación"}>
@@ -160,7 +160,7 @@ export function FormSalida({ datos, tipo }: { datos: DatosFormulario; tipo: Tipo
       )}
 
       {lineas.length > 0 && (
-        <ul className="divide-y divide-stone-100 rounded-md border border-stone-200">
+        <ul className="divide-y divide-borde rounded-md border border-borde">
           {lineas.map((l) => {
             if (l.tipo === "cantidad") {
               const s = saldosOrigen.find((x) => x.articuloId === l.articuloId)!;
@@ -177,7 +177,7 @@ export function FormSalida({ datos, tipo }: { datos: DatosFormulario; tipo: Tipo
                     className={`${clasesCampo} w-28`}
                     required
                   />
-                  <span className="text-stone-500">
+                  <span className="text-tenue">
                     {s.unidad} (hay {s.cantidad})
                   </span>
                   <button type="button" onClick={() => quitar(l.key)} className="text-red-700">

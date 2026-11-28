@@ -13,7 +13,7 @@ export type LineaVista = {
   retirosMinimos: number;
 };
 
-const campo = "mt-1 block w-full rounded-md border border-stone-300 px-3 py-2 text-base";
+const campo = "mt-1 block w-full rounded-md border border-borde px-3 py-2 text-base";
 
 export function Formulario({ token, lineas }: { token: string; lineas: LineaVista[] }) {
   const [resultado, accion, enviando] = useActionState<Resultado, FormData>(confirmar.bind(null, token), null);
@@ -43,7 +43,7 @@ export function Formulario({ token, lineas }: { token: string; lineas: LineaVist
       </label>
 
       {lineas.map((l) => (
-        <fieldset key={l.lineaId} className="min-w-0 rounded-md border border-stone-200 p-3">
+        <fieldset key={l.lineaId} className="min-w-0 rounded-md border border-borde p-3">
           <legend className="px-1 font-semibold">
             {l.nombre} — {l.cantidad} {l.unidad}
           </legend>
@@ -70,7 +70,7 @@ export function Formulario({ token, lineas }: { token: string; lineas: LineaVist
               {l.actuales.map((a) => {
                 const marcado = (retiros[l.lineaId] ?? []).includes(a.id);
                 return (
-                  <div key={a.id} className="mt-2 rounded border border-stone-200 p-2">
+                  <div key={a.id} className="mt-2 rounded border border-borde p-2">
                     <label className="flex items-center gap-2 text-sm">
                       <input
                         type="checkbox"
@@ -106,7 +106,7 @@ export function Formulario({ token, lineas }: { token: string; lineas: LineaVist
       <button
         type="submit"
         disabled={enviando}
-        className="w-full rounded-md bg-amber-700 px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="w-full rounded-lg bg-marca px-4 py-3 font-semibold text-white disabled:opacity-60"
       >
         {enviando ? "Enviando…" : "Confirmar recibido"}
       </button>

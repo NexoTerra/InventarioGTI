@@ -18,7 +18,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           {mant.length === 0 ? (
             <Vacio>Ningún mantenimiento vencido ni próximo</Vacio>
           ) : (
-            <ul className="divide-y divide-stone-100 text-sm">
+            <ul className="divide-y divide-borde text-sm">
               {mant.map((g) => (
                 <li key={g.item.id} className="py-2">
                   <Link href={`/equipos/${g.item.id}`} className="font-medium hover:underline">
@@ -30,7 +30,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                     {g.sinRegistro.length > 0 && <Etiqueta>{g.sinRegistro.length} sin registro</Etiqueta>}
                   </div>
                   {g.vencidos.slice(0, 2).map((v) => (
-                    <p key={v.plan.id} className="mt-1 text-xs text-stone-500">
+                    <p key={v.plan.id} className="mt-1 text-xs text-tenue">
                       {v.plan.actividad} — venció {fechaCorta(v.proxima!)}
                     </p>
                   ))}
@@ -44,7 +44,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           {docs.length === 0 ? (
             <Vacio>Ningún documento vencido ni por vencer en 30 días</Vacio>
           ) : (
-            <ul className="divide-y divide-stone-100 text-sm">
+            <ul className="divide-y divide-borde text-sm">
               {docs.map(({ documento: d, vencido }) => (
                 <li key={d.id} className="flex items-center justify-between gap-2 py-2">
                   <a href={d.itemId ? `/equipos/${d.itemId}` : d.archivoUrl} className="hover:underline">
@@ -64,7 +64,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           {p.alertas.length === 0 ? (
             <Vacio>Ningún insumo por debajo del mínimo</Vacio>
           ) : (
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-borde">
               {p.alertas.map((a) => (
                 <li key={a.id} className="flex items-center justify-between py-2 text-sm">
                   <span>{a.nombre}</span>
@@ -81,11 +81,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           {p.despachosDirectos.length === 0 ? (
             <Vacio>No hay despachos esperando confirmación del perforador</Vacio>
           ) : (
-            <ul className="divide-y divide-stone-100 text-sm">
+            <ul className="divide-y divide-borde text-sm">
               {p.despachosDirectos.map((m) => (
                 <li key={m.id} className="py-2">
                   #{m.consecutivo} · {m.proveedor?.nombre} → {m.destino?.nombre}
-                  <div className="text-xs text-stone-500">
+                  <div className="text-xs text-tenue">
                     {fecha(m.fecha)} · link vence {m.tokenExpiraEn ? fecha(m.tokenExpiraEn) : "-"}
                   </div>
                 </li>
@@ -99,7 +99,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <strong>{p.chatarraEnCampo.length}</strong> herramienta(s) dadas de baja que aún no llegan de campo a bodega.
           </p>
           {p.chatarraEnCampo.length > 0 && (
-            <ul className="mt-2 text-sm text-stone-600">
+            <ul className="mt-2 text-sm text-tenue">
               {p.chatarraEnCampo.map((i) => (
                 <li key={i.id}>
                   {i.codigoInterno} — {i.articulo.nombre} {i.serialFabricante && `(S/N ${i.serialFabricante})`}
@@ -113,13 +113,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         </Tarjeta>
 
         <Tarjeta titulo="Equipos de perforación">
-          <ul className="divide-y divide-stone-100 text-sm">
+          <ul className="divide-y divide-borde text-sm">
             {taladros.map(({ taladro, porLinea }) => (
               <li key={taladro.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <Link href={`/equipos/${taladro.id}`} className="font-medium hover:underline">
                   {taladro.codigoInterno} {taladro.nombre && `· ${taladro.nombre}`}
                 </Link>
-                <span className="text-stone-500">{taladro.ubicacion.nombre}</span>
+                <span className="text-tenue">{taladro.ubicacion.nombre}</span>
                 <span className="flex gap-1">
                   {porLinea.map((l) => (
                     <Etiqueta key={l.linea} tono="azul">
@@ -133,7 +133,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         </Tarjeta>
       </div>
       {p.notificacionesPendientes > 0 && (
-        <p className="mt-4 text-xs text-stone-500">
+        <p className="mt-4 text-xs text-tenue">
           {p.notificacionesPendientes} correo(s) al director en cola. El envío se activa al configurar el servidor de correo.
         </p>
       )}

@@ -23,11 +23,11 @@ export function FormDirecto({ datos }: { datos: DatosFormulario }) {
     return (
       <Aviso tono="ok">
         <p>{respuesta.mensaje}</p>
-        <p className="mt-2 break-all rounded bg-white p-2 font-mono text-xs">{respuesta.url}</p>
+        <p className="mt-2 break-all rounded bg-white p-2 font-mono text-sm">{respuesta.url}</p>
         <div className="mt-3 flex flex-wrap gap-3">
           <button
             type="button"
-            className="rounded bg-emerald-700 px-3 py-1.5 text-white"
+            className="rounded-lg bg-marca px-3 py-1.5 text-white"
             onClick={async () => {
               await navigator.clipboard.writeText(respuesta.url!);
               setCopiado(true);
@@ -35,7 +35,7 @@ export function FormDirecto({ datos }: { datos: DatosFormulario }) {
           >
             {copiado ? "¡Copiado!" : "Copiar link"}
           </button>
-          <a className="rounded bg-emerald-700 px-3 py-1.5 text-white" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">
+          <a className="rounded-lg bg-marca px-3 py-1.5 text-white" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer">
             Enviar por WhatsApp
           </a>
           <button type="button" className="underline" onClick={() => location.reload()}>
@@ -48,7 +48,7 @@ export function FormDirecto({ datos }: { datos: DatosFormulario }) {
 
   return (
     <form action={accion} className="space-y-4">
-      <p className="text-sm text-stone-500">
+      <p className="text-sm text-tenue">
         El proveedor despacha directo a campo. No se mueve inventario hasta que el perforador confirme por el link con seriales y fotos.
       </p>
       <input type="hidden" name="datos" value={JSON.stringify({ proveedorId, proveedorNuevo, destinoId, numeroFactura, lineas })} />
@@ -89,7 +89,7 @@ export function FormDirecto({ datos }: { datos: DatosFormulario }) {
         </select>
       </Campo>
       {lineas.length > 0 && (
-        <ul className="divide-y divide-stone-100 rounded-md border border-stone-200">
+        <ul className="divide-y divide-borde rounded-md border border-borde">
           {lineas.map((l) => {
             const a = articulos.find((x) => x.id === l.articuloId)!;
             return (
@@ -104,7 +104,7 @@ export function FormDirecto({ datos }: { datos: DatosFormulario }) {
                   onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cantidad: Number(e.target.value) } : x)))}
                   required
                 />
-                <span className="text-stone-500">{a.unidad}</span>
+                <span className="text-tenue">{a.unidad}</span>
                 <button type="button" className="text-red-700" onClick={() => setLineas((ls) => ls.filter((x) => x.key !== l.key))}>
                   Quitar
                 </button>

@@ -23,12 +23,12 @@ export default async function Registrar({ searchParams }: { searchParams: Promis
   return (
     <>
       <Titulo sub="Cada registro carga y descarga existencias automáticamente.">Registrar movimiento</Titulo>
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-stone-200">
+      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-borde">
         {PESTANAS.map((p) => (
           <Link
             key={p.tipo}
             href={`/registrar?tipo=${p.tipo}`}
-            className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tipo === p.tipo ? "border-amber-700 font-semibold text-amber-800" : "border-transparent text-stone-500 hover:text-stone-800"}`}
+            className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tipo === p.tipo ? "border-marca font-semibold text-marca" : "border-transparent text-tenue hover:text-tinta-suave"}`}
           >
             {p.texto}
           </Link>

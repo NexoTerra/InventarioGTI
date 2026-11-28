@@ -7,14 +7,18 @@ export default async function Equipos() {
   const [activos, corte, u] = await Promise.all([listarItems({ soloActivos: true }), listarItems({ soloCorte: true }), usuarioActual()]);
   return (
     <>
-      <Titulo sub="Hoja de vida de cada unidad. Los datos desconocidos de los equipos viejos se marcan y bajan el % de la ficha.">
-        Equipos y herramientas
+      <Titulo
+        sub="Hoja de vida de cada unidad. Los datos desconocidos de los equipos viejos se marcan y bajan el % de la ficha."
+        acciones={
+          u?.rol === "SUPERVISOR" && (
+            <Link href="/equipos/nuevo" className="rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-marca-hover">
+              Nuevo equipo
+            </Link>
+          )
+        }
+      >
+        Hojas de vida
       </Titulo>
-      {u?.rol === "SUPERVISOR" && (
-        <Link href="/equipos/nuevo" className="mb-4 inline-block rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white">
-          + Nuevo equipo
-        </Link>
-      )}
       <Tarjeta titulo={`Activos (${activos.length})`} className="mb-4">
         <Tabla items={activos} mostrarCompletitud enlazar />
       </Tarjeta>
@@ -30,7 +34,7 @@ function Tabla({ items, mostrarCompletitud, enlazar }: { items: Awaited<ReturnTy
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="text-left text-xs text-stone-500">
+        <thead className="text-left text-xs text-tenue">
           <tr>
             <th className="py-1 pr-3">Código</th>
             <th className="py-1 pr-3">Tipo</th>
@@ -41,14 +45,14 @@ function Tabla({ items, mostrarCompletitud, enlazar }: { items: Awaited<ReturnTy
             <th className="py-1">Docs</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-100">
+        <tbody className="divide-y divide-borde">
           {items.map((i) => {
             const e = ESTADO_ITEM[i.estado];
             return (
               <tr key={i.id}>
-                <td className="py-2 pr-3 font-mono text-xs">
+                <td className="py-2 pr-3 font-mono text-sm">
                   {enlazar ? (
-                    <Link href={`/equipos/${i.id}`} className="text-amber-800 underline">
+                    <Link href={`/equipos/${i.id}`} className="text-marca underline">
                       {i.codigoInterno}
                     </Link>
                   ) : (
@@ -57,22 +61,22 @@ function Tabla({ items, mostrarCompletitud, enlazar }: { items: Awaited<ReturnTy
                 </td>
                 <td className="py-2 pr-3">
                   {i.articulo.nombre}
-                  {i.nombre && <span className="text-stone-500"> · {i.nombre}</span>}
+                  {i.nombre && <span className="text-tenue"> · {i.nombre}</span>}
                 </td>
-                <td className="py-2 pr-3 text-stone-600">{i.serialFabricante ?? "—"}</td>
-                <td className="py-2 pr-3 text-stone-600">{i.ubicacion.nombre}</td>
+                <td className="py-2 pr-3 text-tenue">{i.serialFabricante ?? "—"}</td>
+                <td className="py-2 pr-3 text-tenue">{i.ubicacion.nombre}</td>
                 <td className="py-2 pr-3">
                   <Etiqueta tono={e.tono}>{e.texto}</Etiqueta>
                 </td>
                 {mostrarCompletitud && (
                   <td className="py-2 pr-3">
-                    <div className="h-2 w-24 rounded bg-stone-200">
+                    <div className="h-2 w-24 rounded bg-slate-200">
                       <div className="h-2 rounded bg-amber-600" style={{ width: `${i.completitudPct}%` }} />
                     </div>
-                    <span className="text-xs text-stone-500">{i.completitudPct}%</span>
+                    <span className="text-xs text-tenue">{i.completitudPct}%</span>
                   </td>
                 )}
-                <td className="py-2 text-stone-600">{i._count.documentos}</td>
+                <td className="py-2 text-tenue">{i._count.documentos}</td>
               </tr>
             );
           })}

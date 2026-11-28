@@ -14,7 +14,7 @@ export default async function EditarFicha({ params }: { params: Promise<{ id: st
   if (!item?.articulo.tipoActivo) notFound();
   return (
     <>
-      <Link href={`/equipos/${id}`} className="text-sm text-stone-500 hover:underline">
+      <Link href={`/equipos/${id}`} className="text-sm text-tenue hover:underline">
         ← Hoja de vida
       </Link>
       <Titulo sub="Marque cada dato como conocido, estimado o desconocido. Los desconocidos bajan el % de la ficha.">

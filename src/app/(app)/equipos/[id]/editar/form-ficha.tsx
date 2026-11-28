@@ -21,17 +21,17 @@ export function FormFicha(p: { itemId: string; nombre: string; codigoHojaVida: s
       {p.esTaladro && (
         <fieldset>
           <input type="hidden" name="esTaladro" value="1" />
-          <legend className="mb-1 text-sm font-medium text-stone-700">Líneas que perfora (aplica la regla de oro por línea)</legend>
+          <legend className="mb-1 text-sm font-medium text-tinta-suave">Líneas que perfora (aplica la regla de oro por línea)</legend>
           {LINEAS.map((l) => (
             <label key={l} className="mr-4 inline-flex items-center gap-1 text-sm">
               <input type="checkbox" name="linea" value={l} defaultChecked={p.lineas.includes(l)} /> {l}
-              {l === "AW" && <span className="text-xs text-stone-500">(percusión)</span>}
+              {l === "AW" && <span className="text-xs text-tenue">(percusión)</span>}
             </label>
           ))}
         </fieldset>
       )}
       {(["general", "tecnica"] as const).map((grupo) => (
-        <fieldset key={grupo} className="rounded-md border border-stone-200 p-3">
+        <fieldset key={grupo} className="rounded-md border border-borde p-3">
           <legend className="px-1 text-sm font-semibold">{grupo === "general" ? "Datos generales" : "Características técnicas"}</legend>
           <div className="grid gap-3 md:grid-cols-2">
             {p.campos
@@ -55,7 +55,7 @@ export function FormFicha(p: { itemId: string; nombre: string; codigoHojaVida: s
           </div>
         </fieldset>
       ))}
-      <p className="text-xs text-stone-500">Deje vacío lo que no se sabe: quedará como «Desconocido».</p>
+      <p className="text-xs text-tenue">Deje vacío lo que no se sabe: quedará como «Desconocido».</p>
       {r && !r.ok && <Aviso tono="error">{r.error}</Aviso>}
       <Boton deshabilitado={pend}>{pend ? "Guardando…" : "Guardar ficha"}</Boton>
     </form>

@@ -4,7 +4,7 @@ import type { Respuesta } from "../registrar/acciones";
 import { Aviso, Campo, clasesCampo } from "../registrar/ui-form";
 import { nuevoDocumento, nuevoMantenimiento, nuevoPlan } from "./acciones";
 
-const boton = "rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
+const boton = "rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-marca-hover disabled:opacity-50";
 function Mensaje({ r }: { r: Respuesta }) {
   return r ? <Aviso tono={r.ok ? "ok" : "error"}>{r.ok ? r.mensaje : r.error}</Aviso> : null;
 }
@@ -36,7 +36,7 @@ export function FormMantenimiento({ itemId, planes }: { itemId: string; planes: 
       </div>
       {planes.length > 0 && (
         <fieldset className="text-sm md:col-span-4">
-          <legend className="mb-1 font-medium text-stone-700">¿Cumple algún mantenimiento programado?</legend>
+          <legend className="mb-1 font-medium text-tinta-suave">¿Cumple algún mantenimiento programado?</legend>
           {planes.map((pl) => (
             <label key={pl.id} className="mr-4 inline-flex items-center gap-1">
               <input type="checkbox" name="plan" value={pl.id} /> {pl.actividad}

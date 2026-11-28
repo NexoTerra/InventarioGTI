@@ -140,7 +140,7 @@ export async function hojaDeVida(itemId: string) {
       articulo: true,
       ubicacion: { include: { proyecto: true } },
       ubicacionPropia: true,
-      planes: { where: { activo: true }, orderBy: { actividad: "asc" } },
+      planes: { where: { activo: true }, orderBy: [{ frecuenciaMeses: { sort: "asc", nulls: "first" } }, { actividad: "asc" }] },
       ordenes: { orderBy: [{ fecha: "desc" }, { creadoEn: "desc" }], include: { documentos: true } },
       documentos: { orderBy: [{ tipo: "asc" }, { titulo: "asc" }, { version: "desc" }] },
     },

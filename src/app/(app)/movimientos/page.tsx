@@ -19,12 +19,12 @@ export default async function Movimientos() {
                   </span>
                 )}
               </div>
-              <div className="text-xs text-stone-500">
+              <div className="text-xs text-tenue">
                 {fecha(m.fecha)} · {m.registradoPor.nombre}
                 {m.confirmadoPorNombre && ` · confirmó ${m.confirmadoPorNombre}`}
               </div>
             </div>
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-tenue">
               {m.origen?.nombre ?? m.proveedor?.nombre ?? "—"} → {m.destino?.nombre ?? "(consumo)"}
               {m.observaciones && ` · ${m.observaciones}`}
             </p>
@@ -33,7 +33,7 @@ export default async function Movimientos() {
                 <li key={l.id}>
                   {l.articulo.nombre}: {l.item ? l.item.codigoInterno : `${fmt(Number(l.cantidad))} ${l.articulo.unidad}`}
                   {l.itemRetirado && <span className="text-red-700"> — entrega {l.itemRetirado.codigoInterno} para baja</span>}
-                  {l.observacion && <span className="text-stone-500"> ({l.observacion})</span>}
+                  {l.observacion && <span className="text-tenue"> ({l.observacion})</span>}
                 </li>
               ))}
             </ul>

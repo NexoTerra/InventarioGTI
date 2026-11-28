@@ -1,80 +1,71 @@
+import Link from "next/link";
 import { estadoTaladros } from "@/lib/inventario/consultas";
 import { MAX_POR_TIPO_Y_LINEA } from "@/lib/inventario/movimientos";
-import { Etiqueta, TIPO_CORTE, Tarjeta, Titulo, Vacio, fmt } from "@/components/ui";
+import { Etiqueta, TIPO_CORTE, Tarjeta, Titulo, fmt } from "@/components/ui";
+
+const TIPOS = ["BROCA", "ZAPATA", "ESCARIADOR"] as const;
 
 export default async function Taladros() {
-  const taladros = await estadoTaladros();
+  const equipos = await estadoTaladros();
   return (
     <>
-      <Titulo sub={`Regla de oro: máximo ${MAX_POR_TIPO_Y_LINEA} brocas, ${MAX_POR_TIPO_Y_LINEA} zapatas y ${MAX_POR_TIPO_Y_LINEA} escariadores por línea en cada taladro.`}>
-        Taladros
+      <Titulo sub={`Regla de oro: máximo ${MAX_POR_TIPO_Y_LINEA} brocas, ${MAX_POR_TIPO_Y_LINEA} zapatas y ${MAX_POR_TIPO_Y_LINEA} escariadores por línea en cada equipo.`}>
+        Taladros y trípodes
       </Titulo>
-      <div className="grid gap-4">
-        {taladros.map(({ taladro, porLinea, saldos }) => (
+      <div className="grid gap-4 lg:grid-cols-2">
+        {equipos.map(({ taladro, porLinea, saldos }) => (
           <Tarjeta key={taladro.id}>
-            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h2 className="text-lg font-semibold">
-                  <a href={`/equipos/${taladro.id}`} className="hover:underline">
+                <h2 className="font-display text-lg font-semibold">
+                  <Link href={`/equipos/${taladro.id}`} className="hover:text-marca">
                     {taladro.codigoInterno} {taladro.nombre && `· ${taladro.nombre}`}
-                  </a>
+                  </Link>
                 </h2>
-                <p className="text-sm text-stone-500">
-                  {[taladro.marca, taladro.modelo].filter(Boolean).join(" ") || "Marca/modelo sin registrar"} · {taladro.ubicacion.nombre}
-                </p>
+                <p className="text-sm text-tenue">{taladro.ubicacion.nombre}</p>
               </div>
-              <div className="flex items-center gap-2">
-                <Etiqueta>Líneas: {taladro.lineasHabilitadas.join(" + ")}</Etiqueta>
-                <Etiqueta tono={taladro.completitudPct >= 70 ? "verde" : taladro.completitudPct >= 30 ? "ambar" : "rojo"}>
-                  Ficha {taladro.completitudPct}% completa
-                </Etiqueta>
-              </div>
+              <Etiqueta tono={taladro.completitudPct >= 70 ? "verde" : taladro.completitudPct >= 30 ? "ambar" : "rojo"}>Ficha {taladro.completitudPct}%</Etiqueta>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {porLinea.map((l) => (
-                <div key={l.linea} className="rounded-md border border-stone-200 p-3">
-                  <h3 className="mb-2 font-semibold">Línea {l.linea}</h3>
-                  {l.tipos.map((t) => {
-                    const lleno = t.items.length >= MAX_POR_TIPO_Y_LINEA;
-                    return (
-                      <div key={t.tipo} className="mb-2 last:mb-0">
-                        <div className="flex items-center justify-between text-sm">
-                          <span>{TIPO_CORTE[t.tipo]}</span>
-                          <Etiqueta tono={lleno ? "ambar" : "verde"}>
-                            {t.items.length}/{MAX_POR_TIPO_Y_LINEA}
-                            {lleno && " · para asignar otra debe entregar una"}
-                          </Etiqueta>
-                        </div>
-                        <ul className="ml-2 text-xs text-stone-600">
-                          {t.items.map((i) => (
-                            <li key={i.id}>
-                              {i.codigoInterno}
-                              {i.serialFabricante && ` · S/N ${i.serialFabricante}`}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-            <div className="mt-4">
-              <h3 className="mb-1 text-sm font-semibold">Tubería e insumos en el taladro</h3>
-              {saldos.length === 0 ? (
-                <Vacio>Sin tubería ni insumos asignados</Vacio>
-              ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {saldos.map((s) => (
-                    <li key={s.articuloId}>
-                      <Etiqueta>
-                        {s.articulo.nombre}: {fmt(Number(s.cantidad))} {s.articulo.unidad}
-                      </Etiqueta>
-                    </li>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-borde text-left text-xs text-tenue">
+                  <th className="py-1.5 pr-2 font-medium">Línea</th>
+                  {TIPOS.map((t) => (
+                    <th key={t} className="py-1.5 pr-2 font-medium">
+                      {TIPO_CORTE[t]}
+                    </th>
                   ))}
-                </ul>
-              )}
-            </div>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-borde">
+                {porLinea.map((l) => (
+                  <tr key={l.linea}>
+                    <td className="py-2 pr-2 font-medium">{l.linea}</td>
+                    {l.tipos.map((t) => {
+                      const lleno = t.items.length >= MAX_POR_TIPO_Y_LINEA;
+                      return (
+                        <td key={t.tipo} className="py-2 pr-2 align-top">
+                          <Etiqueta tono={lleno ? "ambar" : t.items.length ? "verde" : "gris"}>
+                            {t.items.length}/{MAX_POR_TIPO_Y_LINEA}
+                          </Etiqueta>
+                          {t.items.map((i) => (
+                            <div key={i.id} className="mt-1 text-xs text-tenue">
+                              {i.codigoInterno}
+                              {i.serialFabricante && ` · ${i.serialFabricante}`}
+                            </div>
+                          ))}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-3 text-sm text-tenue">
+              {saldos.length === 0
+                ? "Sin tubería ni insumos asignados."
+                : saldos.map((s) => `${s.articulo.nombre}: ${fmt(Number(s.cantidad))} ${s.articulo.unidad}`).join(" · ")}
+            </p>
           </Tarjeta>
         ))}
       </div>

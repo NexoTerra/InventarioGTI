@@ -8,7 +8,7 @@ function Mensaje({ r }: { r: Respuesta }) {
   if (!r) return null;
   return <Aviso tono={r.ok ? "ok" : "error"}>{r.ok ? r.mensaje : r.error}</Aviso>;
 }
-const boton = "rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
+const boton = "rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-marca-hover disabled:opacity-50";
 
 export function FormUsuario() {
   const [r, a, p] = useActionState<Respuesta, FormData>(crearUsuarioAccion, null);

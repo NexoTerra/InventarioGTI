@@ -20,7 +20,7 @@ export default async function Chatarra() {
         {enCampo.length === 0 ? (
           <Vacio>Nada pendiente</Vacio>
         ) : (
-          <ul className="divide-y divide-stone-100 text-sm">
+          <ul className="divide-y divide-borde text-sm">
             {enCampo.map((i) => (
               <li key={i.id} className="flex items-center justify-between py-2">
                 <span>
@@ -28,7 +28,7 @@ export default async function Chatarra() {
                 </span>
                 {puede && (
                   <form action={recibirChatarraAccion.bind(null, i.id)}>
-                    <button className="rounded border border-stone-300 px-3 py-1 hover:bg-stone-50">Recibido en bodega</button>
+                    <button className="rounded border border-borde px-3 py-1 hover:bg-lienzo">Recibido en bodega</button>
                   </form>
                 )}
               </li>

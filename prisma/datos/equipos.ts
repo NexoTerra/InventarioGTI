@@ -4,7 +4,7 @@
  */
 import type { Linea, TipoActivo, TipoMantenimiento } from "@prisma/client";
 import type { DatosTecnicos } from "../../src/lib/inventario/completitud";
-import { MANTENIMIENTOS_RAMROD, PLANES_RAMROD, RAMROD } from "./ramrod";
+import { MANTENIMIENTOS_RAMROD, RAMROD } from "./ramrod";
 
 const c = (valor: string | number) => ({ valor, confianza: "CONOCIDO" as const });
 const P: TipoMantenimiento = "PREVENTIVO";
@@ -57,7 +57,7 @@ export const EQUIPOS: EquipoInicial[] = [
     codigoHojaVida: "GTI-EXP-EQU-001",
     lineasHabilitadas: ["AW", "NQ", "HQ"],
     datosTecnicos: RAMROD.datosTecnicos,
-    planes: PLANES_RAMROD,
+    planes: PLAN_ANUAL_TALADRO,
     mantenimientos: MANTENIMIENTOS_RAMROD,
   },
   {
