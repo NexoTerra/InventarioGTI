@@ -24,3 +24,102 @@ export async function alertasStockMinimo() {
      ORDER BY a."nombre"`;
   return filas.map((f) => ({ ...f, stockMinimo: Number(f.stockMinimo), enBodega: Number(f.enBodega) }));
 }
+
+const TIPOS_CORTE = ["BROCA", "ZAPATA", "ESCARIADOR"] as const;
+
+/** Estado de cada taladro: dónde está y cuántas herramientas de corte tiene por línea (x/2). */
+export async function estadoTaladros() {
+  const taladros = await prisma.item.findMany({
+    where: { articulo: { tipoActivo: "TALADRO" } },
+    include: { ubicacion: { include: { proyecto: true } }, ubicacionPropia: true },
+    orderBy: { codigoInterno: "asc" },
+  });
+  return Promise.all(
+    taladros.map(async (t) => {
+      const ub = t.ubicacionPropia!;
+      const [herramientas, saldos] = await Promise.all([
+        prisma.item.findMany({ where: { ubicacionId: ub.id, tipoCorte: { not: null } }, orderBy: { codigoInterno: "asc" } }),
+        prisma.saldo.findMany({ where: { ubicacionId: ub.id, cantidad: { gt: 0 } }, include: { articulo: true } }),
+      ]);
+      const porLinea = t.lineasHabilitadas.map((linea) => ({
+        linea,
+        tipos: TIPOS_CORTE.map((tipo) => ({
+          tipo,
+          items: herramientas.filter((h) => h.linea === linea && h.tipoCorte === tipo),
+        })),
+      }));
+      return { taladro: t, ubicacionTaladroId: ub.id, porLinea, saldos };
+    }),
+  );
+}
+
+/** Existencias por cantidad agrupadas por artículo, con desglose por ubicación. */
+export async function existenciasPorCantidad() {
+  const saldos = await prisma.saldo.findMany({
+    where: { cantidad: { gt: 0 }, ubicacion: { tipo: { notIn: ["BAJA", "EXTERNA"] } } },
+    include: { articulo: { include: { categoria: true } }, ubicacion: true },
+    orderBy: [{ articulo: { nombre: "asc" } }],
+  });
+  const articulos = await prisma.articulo.findMany({
+    where: { activo: true, serializado: false },
+    include: { categoria: true },
+    orderBy: [{ categoria: { nombre: "asc" } }, { nombre: "asc" }],
+  });
+  return articulos.map((a) => {
+    const propios = saldos.filter((s) => s.articuloId === a.id);
+    const enBodega = propios.filter((s) => s.ubicacion.tipo === "BODEGA").reduce((n, s) => n + Number(s.cantidad), 0);
+    const total = propios.reduce((n, s) => n + Number(s.cantidad), 0);
+    const minimo = a.stockMinimo === null ? null : Number(a.stockMinimo);
+    return {
+      articulo: a,
+      enBodega,
+      total,
+      bajoMinimo: minimo !== null && enBodega <= minimo,
+      ubicaciones: propios.map((s) => ({ nombre: s.ubicacion.nombre, tipo: s.ubicacion.tipo, cantidad: Number(s.cantidad) })),
+    };
+  });
+}
+
+/** Ítems serializados (activos y herramientas) con su ubicación. */
+export async function listarItems(filtro: { soloActivos?: boolean; soloCorte?: boolean } = {}) {
+  return prisma.item.findMany({
+    where: {
+      ...(filtro.soloActivos ? { articulo: { tipoControl: "ACTIVO_MAYOR" } } : {}),
+      ...(filtro.soloCorte ? { tipoCorte: { not: null } } : {}),
+      estado: { not: "VENDIDO_CHATARRA" },
+    },
+    include: { articulo: true, ubicacion: true, _count: { select: { documentos: true } } },
+    orderBy: { codigoInterno: "asc" },
+  });
+}
+
+/** Pendientes para el tablero de inicio. */
+export async function pendientes() {
+  const [despachosDirectos, chatarraEnCampo, chatarraEnBodega, alertas, notificacionesPendientes] = await Promise.all([
+    prisma.movimiento.findMany({
+      where: { tipo: "DESPACHO_DIRECTO", estado: "PENDIENTE_CONFIRMACION" },
+      include: { destino: true, proveedor: true },
+      orderBy: { fecha: "desc" },
+    }),
+    prisma.item.findMany({ where: { estado: "BAJA_PENDIENTE_VENTA", recibidoEnBodega: false }, include: { articulo: true } }),
+    prisma.item.count({ where: { estado: "BAJA_PENDIENTE_VENTA", recibidoEnBodega: true } }),
+    alertasStockMinimo(),
+    prisma.notificacion.count({ where: { estado: "PENDIENTE" } }),
+  ]);
+  return { despachosDirectos, chatarraEnCampo, chatarraEnBodega, alertas, notificacionesPendientes };
+}
+
+/** Últimos movimientos (kárdex general). */
+export async function ultimosMovimientos(limite = 50) {
+  return prisma.movimiento.findMany({
+    take: limite,
+    orderBy: { consecutivo: "desc" },
+    include: {
+      origen: true,
+      destino: true,
+      proveedor: true,
+      registradoPor: true,
+      lineas: { include: { articulo: true, item: true, itemRetirado: true } },
+    },
+  });
+}
