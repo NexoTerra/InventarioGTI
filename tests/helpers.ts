@@ -1,6 +1,12 @@
 import { prisma } from "@/lib/db";
 import type { Linea, TipoCorte } from "@prisma/client";
 import { registrarEntrada } from "@/lib/inventario/movimientos";
+import { crearArticulo } from "@/lib/inventario/catalogo";
+import type { ArchivoSubido } from "@/lib/archivos";
+
+let serial = 0;
+/** Foto de prueba (bytes cualquiera con tipo JPEG). */
+export const foto = (nombre = "foto.jpg"): ArchivoSubido => ({ nombre, mime: "image/jpeg", contenido: Buffer.from("jpeg-falso") });
 
 export async function limpiarDB() {
   const tablas = await prisma.$queryRaw<{ tablename: string }[]>`
@@ -49,13 +55,12 @@ export async function escenario() {
   const tuboNQ = await prisma.articulo.create({
     data: { codigo: "SAR-NQ-3", nombre: "Tubería NQ 3 m", categoriaId: catSarta.id, tipoControl: "SARTA", serializado: false, linea: "NQ" },
   });
-  const bentonita = await prisma.articulo.create({
-    data: { codigo: "INS-BEN", nombre: "Bentonita", categoriaId: catIns.id, tipoControl: "INSUMO", serializado: false, unidad: "SACO" },
-  });
+  const bentonita = await crearArticulo({ codigo: "INS-BEN", nombre: "Bentonita", categoriaId: catIns.id, tipoControl: "INSUMO", serializado: false, unidad: "SACO" });
+  const escariadorNQ = await corte("ESCARIADOR", "NQ");
 
   // Inventario inicial: taladro (solo NQ) y otro de doble línea
   await registrarEntrada({
-    usuarioId: almacenista.id,
+    usuarioId: supervisor.id,
     bodegaId: bodega.id,
     tipo: "AJUSTE",
     lineas: [
@@ -73,7 +78,7 @@ export async function escenario() {
 
   return {
     admin, supervisor, almacenista, director, bodega, proyecto, frente, proveedor,
-    artTaladro, brocaNQ, brocaHQ, zapataNQ, tuboNQ, bentonita,
+    artTaladro, brocaNQ, brocaHQ, zapataNQ, tuboNQ, bentonita, escariadorNQ,
     tal01, tal02, ubTal01: tal01.ubicacionPropia!, ubTal02: tal02.ubicacionPropia!,
   };
 }
@@ -84,7 +89,7 @@ export async function comprarBrocas(e: Awaited<ReturnType<typeof escenario>>, ar
     bodegaId: e.bodega.id,
     proveedorId: e.proveedor.id,
     numeroFactura: "FV-1",
-    lineas: [{ articuloId, costoUnitario: 1_500_000, items: Array.from({ length: n }, (_, i) => ({ serialFabricante: `S-${i}` })) }],
+    lineas: [{ articuloId, costoUnitario: 1_500_000, items: Array.from({ length: n }, () => ({ serialFabricante: `S-${++serial}` })) }],
   });
   const lineas = await prisma.movimientoLinea.findMany({ where: { movimientoId: mov.id }, include: { item: true } });
   return lineas.map((l) => l.item!);

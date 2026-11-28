@@ -197,6 +197,13 @@ Propuesta inicial (a confirmar):
 | Despachos | **Solo el supervisor despacha.** Cada despacho genera un **correo al director** (bandeja de salida `Notificacion`; el proveedor de correo se escoge en el despliegue). |
 | Hosting | Se decide después del desarrollo. |
 | Carga inicial | Pendiente: listas de despacho por verificar. |
+| Seriales | Brocas y zapatas: **serial de fábrica obligatorio** y único por artículo. Escariadores: sin serial (solo código interno `ESC-NQ-0001`). |
+| Administración | El administrador **es el mismo supervisor**: hace ajustes por conteo físico y la carga de inventario inicial. |
+| Valorización | **Solo cantidades** (los campos de costo quedan opcionales y no se usan). |
+| Correo de despachos | Un solo director. |
+| Fotos en despacho directo | El link del perforador exige **foto de lo recibido** y **foto de cada herramienta entregada** para baja. |
+| Traslados | **Solo el supervisor.** |
+| Stock mínimo | Insumos y repuestos (aditivos, grasas, aceites, cemento, bentonita, polímeros…) alertan cuando en bodega quedan **2 unidades o menos** (ajustable por artículo). |
 
 ## 10. Implementación actual
 

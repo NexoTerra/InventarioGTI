@@ -12,7 +12,7 @@ import {
   venderChatarra,
 } from "@/lib/inventario/movimientos";
 import { calcularCompletitud } from "@/lib/inventario/completitud";
-import { comprarBrocas, escenario, limpiarDB } from "./helpers";
+import { comprarBrocas, escenario, foto, limpiarDB } from "./helpers";
 
 let e: Awaited<ReturnType<typeof escenario>>;
 beforeEach(async () => {
@@ -93,14 +93,18 @@ describe("Despacho directo del proveedor a campo (link para el perforador)", () 
 
     const lineaId = info.lineas[0].lineaId;
     await expect(
-      confirmarDespachoDirecto({ token, nombrePerforador: "Pedro", lineas: [{ lineaId, unidades: [{ serialFabricante: "NUEVA-1" }] }] }),
+      confirmarDespachoDirecto({ token, nombrePerforador: "Pedro", fotos: { recibido: [foto()] }, lineas: [{ lineaId, unidades: [{ serialFabricante: "NUEVA-1" }] }] }),
     ).rejects.toMatchObject({ codigo: "REGLA_DE_ORO" });
 
     await confirmarDespachoDirecto({
       token,
       nombrePerforador: "Pedro",
+      fotos: { recibido: [foto("recibido.jpg")], entregadas: { [b1.id]: foto("vieja.jpg") } },
       lineas: [{ lineaId, unidades: [{ serialFabricante: "NUEVA-1" }], retiros: [b1.id] }],
     });
+    const fotos = await prisma.documento.findMany({ where: { tipo: "FOTO" }, orderBy: { titulo: "asc" } });
+    expect(fotos.map((f) => f.nombreArchivo)).toEqual(["vieja.jpg", "recibido.jpg"]);
+    expect(fotos[0].itemId).toBe(b1.id);
     const nueva = await prisma.item.findFirstOrThrow({ where: { serialFabricante: "NUEVA-1" } });
     expect(nueva.ubicacionId).toBe(e.ubTal01.id);
     expect((await prisma.item.findUniqueOrThrow({ where: { id: b1.id } })).estado).toBe("BAJA_PENDIENTE_VENTA");
@@ -108,7 +112,7 @@ describe("Despacho directo del proveedor a campo (link para el perforador)", () 
 
     await expect(consultarDespachoPorToken(token)).rejects.toMatchObject({ codigo: "LINK_INVALIDO" });
     await expect(
-      confirmarDespachoDirecto({ token, nombrePerforador: "Pedro", lineas: [{ lineaId, unidades: [{}] }] }),
+      confirmarDespachoDirecto({ token, nombrePerforador: "Pedro", fotos: { recibido: [foto()] }, lineas: [{ lineaId, unidades: [{}] }] }),
     ).rejects.toMatchObject({ codigo: "LINK_INVALIDO" });
   });
 
@@ -121,7 +125,7 @@ describe("Despacho directo del proveedor a campo (link para el perforador)", () 
     });
     expect(await saldo(e.bentonita.id, e.frente.id)).toBe(0);
     const info = await consultarDespachoPorToken(token);
-    await confirmarDespachoDirecto({ token, nombrePerforador: "Ana", lineas: info.lineas.map((l) => ({ lineaId: l.lineaId })) });
+    await confirmarDespachoDirecto({ token, nombrePerforador: "Ana", fotos: { recibido: [foto()] }, lineas: info.lineas.map((l) => ({ lineaId: l.lineaId })) });
     expect(await saldo(e.bentonita.id, e.frente.id)).toBe(25);
   });
 });

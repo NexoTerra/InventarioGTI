@@ -4,6 +4,7 @@
  */
 import { PrismaClient, type Linea, type TipoCorte } from "@prisma/client";
 import { registrarEntrada } from "../src/lib/inventario/movimientos";
+import { crearArticulo } from "../src/lib/inventario/catalogo";
 
 const prisma = new PrismaClient();
 
@@ -12,11 +13,11 @@ async function main() {
     console.log("La base ya tiene datos; no se siembra.");
     return;
   }
-  const almacen = await prisma.usuario.create({ data: { nombre: "Almacenista", email: "almacen@example.com", rol: "ALMACENISTA" } });
+  // El supervisor es también el administrador del sistema.
+  const supervisor = await prisma.usuario.create({ data: { nombre: "Supervisor", email: "supervisor@example.com", rol: "SUPERVISOR" } });
   await prisma.usuario.createMany({
     data: [
-      { nombre: "Administrador", email: "admin@example.com", rol: "ADMIN" },
-      { nombre: "Supervisor", email: "supervisor@example.com", rol: "SUPERVISOR" },
+      { nombre: "Almacenista", email: "almacen@example.com", rol: "ALMACENISTA" },
       { nombre: "Director", email: "director@example.com", rol: "DIRECTOR" },
     ],
   });
@@ -41,13 +42,20 @@ async function main() {
   for (const l of lineas)
     await prisma.articulo.create({ data: { codigo: `TUB-${l}-3`, nombre: `Tubería ${l} 3 m`, categoriaId: cSarta.id, tipoControl: "SARTA", serializado: false, linea: l, stockMinimo: 20 } });
 
-  const bentonita = await prisma.articulo.create({ data: { codigo: "INS-BEN", nombre: "Bentonita", categoriaId: cIns.id, tipoControl: "INSUMO", serializado: false, unidad: "SACO", stockMinimo: 20 } });
-  const polimero = await prisma.articulo.create({ data: { codigo: "INS-POL", nombre: "Polímero", categoriaId: cIns.id, tipoControl: "INSUMO", serializado: false, unidad: "GALON", stockMinimo: 5 } });
+  // Insumos: alerta por defecto cuando en bodega quedan 2 unidades o menos.
+  const insumo = (codigo: string, nombre: string, unidad: string) =>
+    crearArticulo({ codigo, nombre, categoriaId: cIns.id, tipoControl: "INSUMO", serializado: false, unidad });
+  const bentonita = await insumo("INS-BEN", "Bentonita", "SACO");
+  const polimero = await insumo("INS-POL", "Polímero", "GALON");
+  await insumo("INS-ADI", "Aditivo de perforación", "GALON");
+  await insumo("INS-GRA", "Grasa para tubería", "BALDE");
+  await insumo("INS-ACE", "Aceite hidráulico", "GALON");
+  await insumo("INS-CEM", "Cemento", "SACO");
   await prisma.articulo.create({ data: { codigo: "HM-LLT36", nombre: "Llave de tubo 36\"", categoriaId: cHerr.id, tipoControl: "HERRAMIENTA_MANUAL", serializado: false } });
 
   const desconocido = { confianza: "DESCONOCIDO" as const };
   await registrarEntrada({
-    usuarioId: almacen.id,
+    usuarioId: supervisor.id,
     bodegaId: bodega.id,
     tipo: "AJUSTE",
     observaciones: "Inventario inicial de la flota",

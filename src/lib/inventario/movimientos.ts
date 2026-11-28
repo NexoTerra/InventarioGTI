@@ -9,6 +9,7 @@ import {
   type EstadoItem,
   type Item,
   type Rol,
+  type TipoCorte,
   type TipoMovimiento,
   type TipoUbicacion,
   type Ubicacion,
@@ -16,11 +17,16 @@ import {
 import { prisma } from "@/lib/db";
 import { ErrorNegocio, traducirErrorDB } from "./errores";
 import { calcularCompletitud, type DatosTecnicos } from "./completitud";
+import { eliminarArchivo, guardarArchivo, type ArchivoGuardado, type ArchivoSubido } from "@/lib/archivos";
 
 type Tx = Prisma.TransactionClient;
 
 export const MAX_POR_TIPO_Y_LINEA = 2;
+/** Brocas y zapatas traen serial de fábrica legible; los escariadores no. */
+export const REQUIERE_SERIAL: TipoCorte[] = ["BROCA", "ZAPATA"];
 const DIAS_VIGENCIA_LINK = 7;
+/** El administrador es el mismo supervisor: ambos roles pueden hacer ajustes. */
+const ROLES_ADMIN: Rol[] = ["SUPERVISOR", "ADMIN"];
 
 // ───────────────────────────── Tipos de entrada ─────────────────────────────
 
@@ -100,12 +106,19 @@ async function generarCodigo(tx: Tx, a: Articulo): Promise<string> {
 
 async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: EstadoItem, d: DatosItemNuevo, costo?: number) {
   if (!a.serializado) throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre} no es serializado`);
+  const serial = d.serialFabricante?.trim() || undefined;
+  if (a.tipoCorte && REQUIERE_SERIAL.includes(a.tipoCorte) && !serial) {
+    throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre}: el serial de fábrica es obligatorio`);
+  }
+  if (serial && (await tx.item.findFirst({ where: { articuloId: a.id, serialFabricante: serial } }))) {
+    throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre}: ya existe una unidad con serial ${serial}`);
+  }
   const datosTecnicos = d.datosTecnicos ?? {};
   const item = await tx.item.create({
     data: {
       articuloId: a.id,
       codigoInterno: d.codigoInterno ?? (await generarCodigo(tx, a)),
-      serialFabricante: d.serialFabricante,
+      serialFabricante: serial,
       marca: d.marca,
       modelo: d.modelo,
       anioFabricacion: d.anioFabricacion,
@@ -252,7 +265,7 @@ export async function registrarEntrada(p: {
   lineas: LineaEntrada[];
 }) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["ADMIN", "ALMACENISTA", "SUPERVISOR"]);
+    await exigirRol(tx, p.usuarioId, p.tipo === "AJUSTE" ? ROLES_ADMIN : ["ADMIN", "ALMACENISTA", "SUPERVISOR"]);
     const bodega = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.bodegaId } });
     if (bodega.tipo !== "BODEGA") throw new ErrorNegocio("DATOS_INVALIDOS", "Las entradas se reciben en una bodega");
 
@@ -390,10 +403,10 @@ export async function despachar(p: ParamsMovimiento) {
   });
 }
 
-/** Traslado entre ubicaciones (ej. de un proyecto a otro, de taladro a taladro, a taller). */
+/** Traslado entre ubicaciones (proyecto a proyecto, taladro a taladro, a taller). Solo el supervisor. */
 export async function trasladar(p: ParamsMovimiento) {
   return ejecutar(async (tx) => {
-    await exigirRol(tx, p.usuarioId, ["SUPERVISOR", "ALMACENISTA", "ADMIN"]);
+    await exigirRol(tx, p.usuarioId, ["SUPERVISOR"]);
     return moverEntreUbicaciones(tx, "TRASLADO", p);
   });
 }
@@ -604,6 +617,8 @@ export async function consultarDespachoPorToken(token: string) {
 export async function confirmarDespachoDirecto(p: {
   token: string;
   nombrePerforador: string;
+  /** Fotos obligatorias: al menos una de lo recibido y una por cada herramienta entregada. */
+  fotos: { recibido: ArchivoSubido[]; entregadas?: Record<string, ArchivoSubido> };
   lineas: {
     lineaId: string;
     /** Una entrada por unidad recibida (serializados). */
@@ -613,6 +628,35 @@ export async function confirmarDespachoDirecto(p: {
   }[];
 }) {
   if (!p.nombrePerforador?.trim()) throw new ErrorNegocio("DATOS_INVALIDOS", "Indique su nombre");
+  if (!p.fotos?.recibido?.length) throw new ErrorNegocio("DATOS_INVALIDOS", "Adjunte al menos una foto de lo recibido");
+  const retirosPedidos = p.lineas.flatMap((l) => l.retiros ?? []);
+  const sinFoto = retirosPedidos.filter((id) => !p.fotos.entregadas?.[id]);
+  if (sinFoto.length) throw new ErrorNegocio("DATOS_INVALIDOS", "Adjunte una foto de cada herramienta que entrega");
+
+  // Los archivos se guardan antes de la transacción; si la transacción falla se eliminan.
+  const guardados: ArchivoGuardado[] = [];
+  const guardar = async (f: ArchivoSubido) => {
+    const g = await guardarArchivo(f);
+    guardados.push(g);
+    return g;
+  };
+  try {
+    const recibidos = await Promise.all(p.fotos.recibido.map(guardar));
+    const entregadas = Object.fromEntries(
+      await Promise.all(retirosPedidos.map(async (id) => [id, await guardar(p.fotos.entregadas![id])] as const)),
+    );
+    return await confirmarDespachoDirectoTx(p, recibidos, entregadas);
+  } catch (e) {
+    await Promise.all(guardados.map((g) => eliminarArchivo(g.clave)));
+    throw e;
+  }
+}
+
+async function confirmarDespachoDirectoTx(
+  p: Parameters<typeof confirmarDespachoDirecto>[0],
+  recibidos: ArchivoGuardado[],
+  entregadas: Record<string, ArchivoGuardado>,
+) {
   return ejecutar(async (tx) => {
     // Bloquea el movimiento para que el link solo se use una vez.
     const filas = await tx.$queryRaw<{ id: string }[]>`
@@ -671,7 +715,55 @@ export async function confirmarDespachoDirecto(p: {
       where: { id: mov.id },
       data: { estado: "CONFIRMADO", origenId: externa.id, confirmadoPorNombre: p.nombrePerforador.trim(), confirmadoEn: new Date() },
     });
+    const doc = (g: ArchivoGuardado, titulo: string, itemId?: string) =>
+      tx.documento.create({
+        data: { tipo: "FOTO", titulo, archivoUrl: g.url, nombreArchivo: g.nombreArchivo, mime: g.mime, tamanoBytes: g.tamanoBytes, movimientoId: mov.id, itemId },
+      });
+    for (const g of recibidos) await doc(g, `Recibido en campo — despacho #${mov.consecutivo}`);
+    for (const [itemId, g] of Object.entries(entregadas)) await doc(g, `Entregada para baja — despacho #${mov.consecutivo}`, itemId);
     await auditar(tx, null, "DESPACHO_DIRECTO_CONFIRMADO", mov.id, { perforador: p.nombrePerforador });
     return actualizado;
+  });
+}
+
+// ───────────────────────────── Ajuste por conteo físico ─────────────────────────────
+
+/**
+ * Ajusta las existencias por cantidad de una ubicación al valor contado físicamente.
+ * Lo hace el administrador (que es el supervisor). La línea guarda la diferencia (+/-).
+ */
+export async function ajustarPorConteo(p: {
+  usuarioId: string;
+  ubicacionId: string;
+  motivo: string;
+  conteos: { articuloId: string; cantidadContada: number }[];
+}) {
+  if (!p.motivo?.trim()) throw new ErrorNegocio("DATOS_INVALIDOS", "Indique el motivo del ajuste");
+  return ejecutar(async (tx) => {
+    await exigirRol(tx, p.usuarioId, ROLES_ADMIN);
+    const ub = await tx.ubicacion.findUniqueOrThrow({ where: { id: p.ubicacionId } });
+    const mov = await tx.movimiento.create({
+      data: { tipo: "AJUSTE", origenId: ub.id, destinoId: ub.id, observaciones: p.motivo, registradoPorId: p.usuarioId },
+    });
+    for (const c of p.conteos) {
+      const a = await tx.articulo.findUniqueOrThrow({ where: { id: c.articuloId } });
+      if (a.serializado) throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre} es serializado: no se ajusta por cantidad`);
+      if (c.cantidadContada < 0) throw new ErrorNegocio("DATOS_INVALIDOS", "La cantidad contada no puede ser negativa");
+      const actual = Number(
+        (await tx.saldo.findUnique({ where: { articuloId_ubicacionId: { articuloId: a.id, ubicacionId: ub.id } } }))?.cantidad ?? 0,
+      );
+      const diferencia = c.cantidadContada - actual;
+      if (diferencia === 0) continue;
+      await tx.saldo.upsert({
+        where: { articuloId_ubicacionId: { articuloId: a.id, ubicacionId: ub.id } },
+        create: { articuloId: a.id, ubicacionId: ub.id, cantidad: c.cantidadContada },
+        update: { cantidad: c.cantidadContada },
+      });
+      await tx.movimientoLinea.create({
+        data: { movimientoId: mov.id, articuloId: a.id, cantidad: diferencia, observacion: `Sistema: ${actual} → contado: ${c.cantidadContada}` },
+      });
+    }
+    await auditar(tx, p.usuarioId, "AJUSTE", mov.id, { motivo: p.motivo });
+    return mov;
   });
 }
