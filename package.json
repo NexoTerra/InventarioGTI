@@ -12,7 +12,8 @@
     "db:seed": "prisma db seed",
     "typecheck": "tsc --noEmit",
     "importar:documentos": "tsx --tsconfig tsconfig.json scripts/importar-documentos.ts",
-    "usuarios:restablecer": "tsx --tsconfig tsconfig.json scripts/restablecer-clave.ts"
+    "usuarios:restablecer": "tsx --tsconfig tsconfig.json scripts/restablecer-clave.ts",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -39,5 +40,8 @@
   },
   "prisma": {
     "seed": "tsx --tsconfig tsconfig.json prisma/seed.ts"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

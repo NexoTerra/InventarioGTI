@@ -5,6 +5,7 @@ Inventario, seguimiento de equipos y gestión documental para perforación diama
 - Diseño: [`docs/01-estructura.md`](docs/01-estructura.md)
 - Preguntas abiertas: [`docs/02-preguntas-abiertas.md`](docs/02-preguntas-abiertas.md)
 - Ingreso y usuarios: [`docs/03-ingreso-y-usuarios.md`](docs/03-ingreso-y-usuarios.md)
+- Publicar para pruebas: [`docs/04-despliegue-railway.md`](docs/04-despliegue-railway.md)
 
 ## Desarrollo
 
