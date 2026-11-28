@@ -36,13 +36,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="truncate text-sm font-medium text-tinta">{u.nombre}</div>
             <div className="truncate text-xs text-tenue">{ROL[u.rol]}</div>
           </div>
+          <Link href="/cambiar-clave" className="rounded-md px-2 py-1 text-xs text-tenue hover:bg-lienzo hover:text-tinta" title="Cambiar contraseña">
+            Clave
+          </Link>
           <form
             action={async () => {
               "use server";
               await signOut({ redirectTo: "/ingresar" });
             }}
           >
-            <button className="rounded-md px-2 py-1 text-xs text-tenue hover:bg-lienzo hover:text-tinta" title={`Cerrar sesión (${u.email})`}>
+            <button className="rounded-md px-2 py-1 text-xs text-tenue hover:bg-lienzo hover:text-tinta" title={`Cerrar sesión (${u.email})`} aria-label="Cerrar sesión">
               Salir
             </button>
           </form>

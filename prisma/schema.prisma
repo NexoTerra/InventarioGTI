@@ -140,6 +140,16 @@ model Usuario {
   activo    Boolean  @default(true)
   creadoEn  DateTime @default(now())
 
+  /// Contraseña con hash bcrypt (nunca en texto plano).
+  claveHash        String?
+  /// true tras crear o restablecer la clave: debe cambiarla al entrar.
+  debeCambiarClave Boolean   @default(true)
+  intentosFallidos Int       @default(0)
+  bloqueadoHasta   DateTime?
+  ultimoIngreso    DateTime?
+  /// Se incrementa al cambiar o restablecer la clave: invalida las sesiones anteriores.
+  versionSesion    Int       @default(0)
+
   movimientosRegistrados Movimiento[] @relation("registradoPor")
   documentos             Documento[]
   auditoria              Auditoria[]

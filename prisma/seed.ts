@@ -5,6 +5,7 @@
 import { PrismaClient, type Linea, type Rol, type TipoCorte } from "@prisma/client";
 import { registrarEntrada } from "../src/lib/inventario/movimientos";
 import { crearArticulo } from "../src/lib/inventario/catalogo";
+import { asignarClaveTemporal } from "../src/lib/claves";
 import { EQUIPOS, ultimaEjecucion } from "./datos/equipos";
 
 const prisma = new PrismaClient();
@@ -24,7 +25,11 @@ async function main() {
       const [email, rol, nombre] = x.split(":");
       return { email: email.trim().toLowerCase(), rol: rol.trim() as Rol, nombre: (nombre ?? email).trim() };
     });
-  await prisma.usuario.createMany({ data: iniciales });
+  console.log("Usuarios iniciales (contraseña temporal, deben cambiarla al ingresar):");
+  for (const u of iniciales) {
+    const creado = await prisma.usuario.create({ data: u });
+    console.log(`  ${u.email.padEnd(36)} ${u.rol.padEnd(10)} ${await asignarClaveTemporal(creado.id)}`);
+  }
   const supervisor = await prisma.usuario.findFirstOrThrow({ where: { rol: "SUPERVISOR" } });
   const bodega = await prisma.ubicacion.create({ data: { tipo: "BODEGA", nombre: "Bodega principal" } });
 

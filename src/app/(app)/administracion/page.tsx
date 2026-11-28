@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { exigirGestion } from "@/lib/sesion";
 import { Etiqueta, Tarjeta, Titulo } from "@/components/ui";
 import { alternarUsuario } from "./acciones";
-import { BotonCerrarProyecto, FormBodega, FormProyecto, FormUsuario } from "./formularios";
+import { BotonCerrarProyecto, BotonRestablecerClave, FormBodega, FormProyecto, FormUsuario } from "./formularios";
 
 const ROL: Record<string, string> = { SUPERVISOR: "Supervisor / almacenista", ADMIN: "Admin. plataforma", DIRECTOR: "Director", CONSULTA: "Consulta" };
 
@@ -17,7 +17,7 @@ export default async function Administracion() {
     <>
       <Titulo>Administración</Titulo>
       <Tarjeta titulo="Usuarios" className="mb-4">
-        <p className="mb-3 text-sm text-tenue">Solo entran los correos registrados aquí, con su cuenta Microsoft.</p>
+        <p className="mb-3 text-sm text-tenue">Solo entran los usuarios registrados aquí. Al crearlos o restablecerles la contraseña se muestra una temporal que deben cambiar al ingresar.</p>
         <ul className="mb-4 divide-y divide-borde text-sm">
           {usuarios.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-3 py-2">
@@ -25,6 +25,7 @@ export default async function Administracion() {
                 {u.nombre} · {u.email}
               </span>
               <Etiqueta tono={u.rol === "SUPERVISOR" ? "ambar" : u.rol === "ADMIN" ? "azul" : "gris"}>{ROL[u.rol]}</Etiqueta>
+              {u.id !== yo.id && <BotonRestablecerClave id={u.id} />}
               {u.id !== yo.id && (
                 <form action={alternarUsuario.bind(null, u.id)}>
                   <button className="text-xs underline">{u.activo ? "Desactivar" : "Activar"}</button>

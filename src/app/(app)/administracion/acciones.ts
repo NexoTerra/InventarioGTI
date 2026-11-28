@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { exigirGestion } from "@/lib/sesion";
 import { cerrarProyecto, crearProyecto } from "@/lib/inventario/catalogo";
 import { ErrorNegocio } from "@/lib/inventario/errores";
+import { asignarClaveTemporal } from "@/lib/claves";
 import type { Respuesta } from "../registrar/acciones";
 
 async function manejar(fn: () => Promise<string>): Promise<Respuesta> {
@@ -28,8 +29,9 @@ export async function crearUsuarioAccion(_: Respuesta, f: FormData): Promise<Res
     if (!email.includes("@") || !nombre) throw new ErrorNegocio("DATOS_INVALIDOS", "Nombre y correo son obligatorios");
     if (!["SUPERVISOR", "ADMIN", "DIRECTOR", "CONSULTA"].includes(rol)) throw new ErrorNegocio("DATOS_INVALIDOS", "Rol inválido");
     if (await prisma.usuario.findUnique({ where: { email } })) throw new ErrorNegocio("DATOS_INVALIDOS", "Ese correo ya está registrado");
-    await prisma.usuario.create({ data: { email, nombre, rol } });
-    return `Usuario ${email} creado. Ya puede entrar con su cuenta Microsoft.`;
+    const u = await prisma.usuario.create({ data: { email, nombre, rol } });
+    const clave = await asignarClaveTemporal(u.id);
+    return `Usuario ${email} creado. Contraseña temporal: ${clave} — entréguesela; al ingresar deberá cambiarla. No se volverá a mostrar.`;
   });
 }
 
@@ -70,5 +72,16 @@ export async function crearBodegaAccion(_: Respuesta, f: FormData): Promise<Resp
     const tipo = f.get("tipo") === "TALLER" ? "TALLER" : "BODEGA";
     await prisma.ubicacion.create({ data: { tipo, nombre } });
     return `${tipo === "TALLER" ? "Taller" : "Bodega"} ${nombre} creada.`;
+  });
+}
+
+/** Restablece la contraseña de un usuario: genera una temporal y cierra sus sesiones. */
+export async function restablecerClaveAccion(id: string, _: Respuesta): Promise<Respuesta> {
+  return manejar(async () => {
+    const yo = await exigirGestion();
+    const u = await prisma.usuario.findUniqueOrThrow({ where: { id } });
+    const clave = await asignarClaveTemporal(u.id);
+    await prisma.auditoria.create({ data: { usuarioId: yo.id, accion: "RESTABLECER_CLAVE", entidad: "Usuario", entidadId: u.id } });
+    return `Contraseña temporal de ${u.email}: ${clave} — entréguesela; deberá cambiarla al ingresar.`;
   });
 }

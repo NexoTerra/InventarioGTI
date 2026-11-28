@@ -7,12 +7,15 @@ export async function usuarioActual() {
   const s = await auth();
   if (!s?.user?.usuarioId) return null;
   const u = await prisma.usuario.findUnique({ where: { id: s.user.usuarioId } });
-  return u?.activo ? u : null;
+  // Una sesión de antes de un cambio o restablecimiento de clave ya no es válida.
+  if (!u?.activo || u.versionSesion !== s.user.versionSesion) return null;
+  return u;
 }
 
 export async function exigirUsuario() {
   const u = await usuarioActual();
-  if (!u) redirect("/ingresar");
+  if (!u) redirect("/ingresar?error=SesionVencida");
+  if (u.debeCambiarClave) redirect("/cambiar-clave");
   return u;
 }
 

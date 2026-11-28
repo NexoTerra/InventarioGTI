@@ -11,10 +11,12 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "typecheck": "tsc --noEmit",
-    "importar:documentos": "tsx --tsconfig tsconfig.json scripts/importar-documentos.ts"
+    "importar:documentos": "tsx --tsconfig tsconfig.json scripts/importar-documentos.ts",
+    "usuarios:restablecer": "tsx --tsconfig tsconfig.json scripts/restablecer-clave.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
     "next": "15.5.29",
     "next-auth": "^5.0.0-beta.32",
     "react": "19.1.0",

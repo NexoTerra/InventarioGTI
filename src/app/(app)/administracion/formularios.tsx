@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import type { Respuesta } from "../registrar/acciones";
 import { Aviso, Campo, clasesCampo } from "../registrar/ui-form";
-import { cerrarProyectoAccion, crearBodegaAccion, crearProyectoAccion, crearUsuarioAccion } from "./acciones";
+import { cerrarProyectoAccion, crearBodegaAccion, crearProyectoAccion, crearUsuarioAccion, restablecerClaveAccion } from "./acciones";
 
 function Mensaje({ r }: { r: Respuesta }) {
   if (!r) return null;
@@ -17,7 +17,7 @@ export function FormUsuario() {
       <Campo etiqueta="Nombre">
         <input name="nombre" required className={clasesCampo} />
       </Campo>
-      <Campo etiqueta="Correo Microsoft">
+      <Campo etiqueta="Correo">
         <input name="email" type="email" required className={clasesCampo} />
       </Campo>
       <Campo etiqueta="Rol">
@@ -95,6 +95,19 @@ export function FormBodega() {
       <div className="md:col-span-3">
         <Mensaje r={r} />
       </div>
+    </form>
+  );
+}
+
+export function BotonRestablecerClave({ id }: { id: string }) {
+  const [r, a, p] = useActionState<Respuesta, FormData>(restablecerClaveAccion.bind(null, id), null);
+  if (r?.ok) return <span className="basis-full rounded-lg bg-marca-suave px-3 py-2 text-sm text-tinta">{r.mensaje}</span>;
+  return (
+    <form action={a} className="inline">
+      <button className="text-xs underline" disabled={p}>
+        Restablecer contraseña
+      </button>
+      {r && !r.ok && <span className="ml-2 text-xs text-red-700">{r.error}</span>}
     </form>
   );
 }
