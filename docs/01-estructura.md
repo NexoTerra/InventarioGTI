@@ -1,9 +1,9 @@
-# InventarioGTI — Estructura propuesta (v0.1, borrador para discusión)
+# InventarioGTI — Estructura (v0.2)
 
 Aplicativo web de inventario, seguimiento de equipos y gestión documental para la operación de
 perforación diamantina de Geotech Ingeniería.
 
-> Estado: **borrador**. Las decisiones marcadas con ❓ están pendientes de confirmar con el usuario
+> Estado: v0.2, ajustada con las respuestas del 28-nov-2026 (ver §9). Las decisiones marcadas con ❓ están pendientes de confirmar con el usuario
 > (ver `docs/02-preguntas-abiertas.md`).
 
 ---
@@ -179,3 +179,30 @@ Propuesta inicial (a confirmar):
 - **Base de datos:** PostgreSQL (transacciones y restricciones para la regla de oro).
 - **Archivos:** almacenamiento tipo S3 (ej. Cloudflare R2) para documentos y fotos.
 - **Códigos QR** impresos para cada activo y herramienta, escaneables desde el celular.
+
+---
+
+## 9. Decisiones confirmadas (v0.2)
+
+| Tema | Decisión |
+|---|---|
+| Regla de oro | Máx. **2 por tipo (broca, zapata, escariador) y por línea** en cada taladro. Cada taladro tiene sus *líneas habilitadas*; solo uno trabaja dos líneas (NQ y HQ). |
+| Herramienta retirada | Se da de baja → queda como **chatarra pendiente de venta**. Si se retira en campo, queda marcada como *no recibida en bodega* hasta que llegue; solo se puede vender cuando está en bodega. |
+| Flota | 4 taladros diamantina, 3 trípodes, 6 motobombas. Normalmente 1 taladro activo. Hasta 20 proyectos simultáneos. |
+| Horómetro | No tienen. El mantenimiento se planea **por fecha** o **al terminar cada proyecto**. |
+| Metros perforados | Se llevan en Excel; no entran al sistema por ahora (posible importación futura). |
+| Tubería | Por **cantidad de tubos por línea** (no tubo por tubo). |
+| Uso | Se opera **desde bodega**. Sin modo sin conexión. |
+| Despacho directo proveedor → campo | El supervisor lo registra y el sistema genera un **link de un solo uso (7 días)** para que el perforador, sin usuario, registre los seriales recibidos y qué herramienta vieja entrega. Las existencias se mueven solo cuando confirma. |
+| Despachos | **Solo el supervisor despacha.** Cada despacho genera un **correo al director** (bandeja de salida `Notificacion`; el proveedor de correo se escoge en el despliegue). |
+| Hosting | Se decide después del desarrollo. |
+| Carga inicial | Pendiente: listas de despacho por verificar. |
+
+## 10. Implementación actual
+
+- `prisma/schema.prisma` — modelo de datos.
+- `prisma/migrations/*_init/migration.sql` — incluye el trigger `validar_regla_de_oro` (bloquea la fila
+  del taladro para que dos despachos simultáneos no superen el límite) y el CHECK de saldo no negativo.
+- `src/lib/inventario/movimientos.ts` — servicios: entrada, despacho, traslado, devolución, consumo,
+  baja, recepción y venta de chatarra, despacho directo con link.
+- `tests/` — pruebas contra PostgreSQL real.

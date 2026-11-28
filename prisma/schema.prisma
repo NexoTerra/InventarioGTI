@@ -1,0 +1,409 @@
+// InventarioGTI — modelo de datos
+// Principio: el stock nunca se edita a mano; todo cambio nace de un Movimiento.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enumeraciones ─────────────────────────────
+
+/// Cómo se controla un artículo.
+enum TipoControl {
+  ACTIVO_MAYOR // taladros, trípodes, motobombas, equipos manuales (serializado)
+  HERRAMIENTA_CORTE // brocas, zapatas, escariadores (serializado, regla de oro)
+  HERRAMIENTA_MANUAL // por cantidad (o serializado si es de valor)
+  SARTA // tubería, casing, barriles: por cantidad y línea
+  INSUMO // polímeros, bentonita, aditivos: por cantidad
+  REPUESTO // por cantidad, se consume en mantenimiento
+}
+
+/// Subtipo de herramienta de corte. Cada uno tiene su propio límite por taladro y línea.
+enum TipoCorte {
+  BROCA
+  ZAPATA
+  ESCARIADOR
+}
+
+/// Tipo de activo mayor.
+enum TipoActivo {
+  TALADRO
+  TRIPODE
+  MOTOBOMBA
+  EQUIPO_MANUAL
+  OTRO
+}
+
+/// Línea / diámetro de perforación (wireline).
+enum Linea {
+  AQ
+  BQ
+  NQ
+  HQ
+  PQ
+}
+
+enum EstadoItem {
+  DISPONIBLE // en bodega, listo para usar
+  ASIGNADO // en un taladro o proyecto
+  EN_MANTENIMIENTO
+  EN_TRANSITO
+  FUERA_DE_SERVICIO // dañado, esperando decisión
+  BAJA_PENDIENTE_VENTA // dado de baja, pendiente de venderse como chatarra
+  VENDIDO_CHATARRA
+}
+
+enum TipoUbicacion {
+  BODEGA
+  PROYECTO
+  TALADRO // cada taladro es una ubicación: lo asignado queda "dentro" de él
+  TALLER
+  TRANSITO
+  BAJA // chatarra pendiente de venta
+  EXTERNA // proveedor / comprador (origen o destino fuera de la empresa)
+}
+
+enum TipoMovimiento {
+  ENTRADA_COMPRA
+  DESPACHO // bodega → proyecto / taladro (solo supervisor)
+  DESPACHO_DIRECTO // proveedor → campo, el perforador confirma por link
+  TRASLADO
+  DEVOLUCION
+  CONSUMO // insumos usados en un proyecto
+  BAJA
+  VENTA_CHATARRA
+  AJUSTE
+}
+
+enum EstadoMovimiento {
+  PENDIENTE_CONFIRMACION // despacho directo esperando que el perforador confirme
+  CONFIRMADO
+  ANULADO
+}
+
+enum Rol {
+  ADMIN
+  SUPERVISOR // único que despacha
+  ALMACENISTA
+  DIRECTOR // recibe notificación de cada despacho
+  CONSULTA
+}
+
+enum Confianza {
+  CONOCIDO
+  ESTIMADO
+  DESCONOCIDO
+}
+
+enum TipoDocumento {
+  FICHA_TECNICA
+  PLAN_MANTENIMIENTO
+  MANUAL
+  FACTURA
+  CERTIFICADO
+  POLIZA
+  ACTA_BAJA
+  ACTA_VENTA_CHATARRA
+  REMISION
+  FOTO
+  OTRO
+}
+
+enum EstadoNotificacion {
+  PENDIENTE
+  ENVIADA
+  ERROR
+}
+
+// ───────────────────────────── Personas y lugares ─────────────────────────────
+
+model Usuario {
+  id        String   @id @default(cuid())
+  nombre    String
+  email     String   @unique
+  rol       Rol
+  activo    Boolean  @default(true)
+  creadoEn  DateTime @default(now())
+
+  movimientosRegistrados Movimiento[] @relation("registradoPor")
+  documentos             Documento[]
+  auditoria              Auditoria[]
+}
+
+model Proveedor {
+  id       String  @id @default(cuid())
+  nit      String? @unique
+  nombre   String
+  contacto String?
+  telefono String?
+  email    String?
+
+  movimientos Movimiento[]
+  documentos  Documento[]
+}
+
+model Proyecto {
+  id          String    @id @default(cuid())
+  codigo      String    @unique
+  nombre      String
+  cliente     String?
+  municipio   String?
+  fechaInicio DateTime?
+  fechaFin    DateTime?
+  activo      Boolean   @default(true)
+
+  ubicaciones Ubicacion[]
+  movimientos Movimiento[]
+}
+
+model Ubicacion {
+  id         String        @id @default(cuid())
+  tipo       TipoUbicacion
+  nombre     String
+  activa     Boolean       @default(true)
+  proyectoId String?
+  proyecto   Proyecto?     @relation(fields: [proyectoId], references: [id])
+  /// Si tipo = TALADRO, el ítem (taladro) que representa esta ubicación.
+  taladroId  String?       @unique
+  taladro    Item?         @relation("ubicacionDelTaladro", fields: [taladroId], references: [id])
+
+  items          Item[]       @relation("itemEnUbicacion")
+  saldos         Saldo[]
+  movimientosOrigen  Movimiento[] @relation("origen")
+  movimientosDestino Movimiento[] @relation("destino")
+
+  @@index([tipo])
+}
+
+// ───────────────────────────── Catálogo ─────────────────────────────
+
+model Categoria {
+  id        String    @id @default(cuid())
+  nombre    String    @unique
+  articulos Articulo[]
+}
+
+model Articulo {
+  id            String       @id @default(cuid())
+  codigo        String       @unique
+  nombre        String
+  categoriaId   String
+  categoria     Categoria    @relation(fields: [categoriaId], references: [id])
+  tipoControl   TipoControl
+  /// true → se rastrea unidad por unidad (Item). false → por cantidad (Saldo).
+  serializado   Boolean
+  tipoActivo    TipoActivo?
+  tipoCorte     TipoCorte?
+  linea         Linea?
+  unidad        String       @default("UND")
+  stockMinimo   Decimal?     @db.Decimal(14, 3)
+  costoReferencia Decimal?   @db.Decimal(14, 2)
+  descripcion   String?
+  activo        Boolean      @default(true)
+
+  items       Item[]
+  saldos      Saldo[]
+  lineas      MovimientoLinea[]
+  documentos  Documento[]
+}
+
+// ───────────────────────────── Ítems serializados ─────────────────────────────
+
+/// Unidad física individual: un taladro, un trípode, una broca, una zapata...
+model Item {
+  id               String     @id @default(cuid())
+  articuloId       String
+  articulo         Articulo   @relation(fields: [articuloId], references: [id])
+  codigoInterno    String     @unique
+  serialFabricante String?
+  marca            String?
+  modelo           String?
+  anioFabricacion  Int?
+  /// Copiados del artículo para que la base de datos pueda validar la regla de oro.
+  tipoCorte        TipoCorte?
+  linea            Linea?
+  /// Solo taladros: líneas que puede perforar (casi todos una; uno maneja dos).
+  lineasHabilitadas Linea[]
+  estado           EstadoItem @default(DISPONIBLE)
+  ubicacionId      String
+  ubicacion        Ubicacion  @relation("itemEnUbicacion", fields: [ubicacionId], references: [id])
+  /// Ficha técnica flexible: { campo: { valor, confianza: CONOCIDO|ESTIMADO|DESCONOCIDO } }
+  datosTecnicos    Json       @default("{}")
+  completitudPct   Int        @default(0)
+  costoAdquisicion Decimal?   @db.Decimal(14, 2)
+  fechaIngreso     DateTime   @default(now())
+  /// Solo para ítems retirados en campo: si la chatarra ya llegó físicamente a bodega.
+  recibidoEnBodega Boolean    @default(true)
+  notas            String?
+
+  ubicacionPropia  Ubicacion?  @relation("ubicacionDelTaladro")
+  lineasMovidas    MovimientoLinea[] @relation("itemMovido")
+  lineasRetirado   MovimientoLinea[] @relation("itemRetirado")
+  documentos       Documento[]
+  planes           PlanMantenimiento[]
+  ordenes          OrdenMantenimiento[]
+
+  @@index([ubicacionId, tipoCorte, linea])
+}
+
+// ───────────────────────────── Existencias por cantidad ─────────────────────────────
+
+/// Saldo de artículos NO serializados por ubicación. Lo mantiene el servicio de
+/// movimientos dentro de la misma transacción; nunca se edita directamente.
+model Saldo {
+  articuloId  String
+  articulo    Articulo  @relation(fields: [articuloId], references: [id])
+  ubicacionId String
+  ubicacion   Ubicacion @relation(fields: [ubicacionId], references: [id])
+  cantidad    Decimal   @default(0) @db.Decimal(14, 3)
+  actualizadoEn DateTime @updatedAt
+
+  @@id([articuloId, ubicacionId])
+}
+
+// ───────────────────────────── Movimientos (kárdex) ─────────────────────────────
+
+model Movimiento {
+  id             String           @id @default(cuid())
+  consecutivo    Int              @unique @default(autoincrement())
+  tipo           TipoMovimiento
+  estado         EstadoMovimiento @default(CONFIRMADO)
+  fecha          DateTime         @default(now())
+  origenId       String?
+  origen         Ubicacion?       @relation("origen", fields: [origenId], references: [id])
+  destinoId      String?
+  destino        Ubicacion?       @relation("destino", fields: [destinoId], references: [id])
+  proyectoId     String?
+  proyecto       Proyecto?        @relation(fields: [proyectoId], references: [id])
+  proveedorId    String?
+  proveedor      Proveedor?       @relation(fields: [proveedorId], references: [id])
+  registradoPorId String
+  registradoPor  Usuario          @relation("registradoPor", fields: [registradoPorId], references: [id])
+  numeroFactura  String?
+  valorVenta     Decimal?         @db.Decimal(14, 2)
+  observaciones  String?
+
+  // Despacho directo proveedor → campo: link de confirmación para el perforador
+  tokenConfirmacion String?   @unique
+  tokenExpiraEn     DateTime?
+  confirmadoPorNombre String?
+  confirmadoEn      DateTime?
+
+  ordenMantenimientoId String?
+  ordenMantenimiento   OrdenMantenimiento? @relation(fields: [ordenMantenimientoId], references: [id])
+
+  lineas         MovimientoLinea[]
+  documentos     Documento[]
+  notificaciones Notificacion[]
+
+  @@index([tipo, fecha])
+}
+
+model MovimientoLinea {
+  id            String     @id @default(cuid())
+  movimientoId  String
+  movimiento    Movimiento @relation(fields: [movimientoId], references: [id], onDelete: Cascade)
+  articuloId    String
+  articulo      Articulo   @relation(fields: [articuloId], references: [id])
+  /// Ítem serializado movido (null en artículos por cantidad o antes de confirmar un despacho directo).
+  itemId        String?
+  item          Item?      @relation("itemMovido", fields: [itemId], references: [id])
+  cantidad      Decimal    @db.Decimal(14, 3)
+  costoUnitario Decimal?   @db.Decimal(14, 2)
+  /// Reemplazo (regla de oro): herramienta vieja que sale del taladro a baja.
+  itemRetiradoId String?
+  itemRetirado   Item?     @relation("itemRetirado", fields: [itemRetiradoId], references: [id])
+  /// Datos del ítem a crear en un despacho directo (serial, código) cuando aún no existe.
+  datosItem     Json?
+  observacion   String?
+}
+
+// ───────────────────────────── Mantenimiento ─────────────────────────────
+
+model PlanMantenimiento {
+  id             String   @id @default(cuid())
+  itemId         String
+  item           Item     @relation(fields: [itemId], references: [id])
+  actividad      String
+  /// Sin horómetro: la frecuencia es por días (o "al terminar cada proyecto").
+  frecuenciaDias Int?
+  alTerminarProyecto Boolean @default(false)
+  ultimaEjecucion DateTime?
+  activo         Boolean  @default(true)
+}
+
+model OrdenMantenimiento {
+  id          String   @id @default(cuid())
+  itemId      String
+  item        Item     @relation(fields: [itemId], references: [id])
+  tipo        String   // PREVENTIVO | CORRECTIVO
+  fecha       DateTime @default(now())
+  descripcion String
+  responsable String?
+  costo       Decimal? @db.Decimal(14, 2)
+  cerrada     Boolean  @default(false)
+
+  /// Consumo de repuestos (descuentan inventario)
+  movimientos Movimiento[]
+}
+
+// ───────────────────────────── Gestión documental ─────────────────────────────
+
+model Documento {
+  id            String        @id @default(cuid())
+  tipo          TipoDocumento
+  titulo        String
+  archivoUrl    String
+  nombreArchivo String
+  mime          String?
+  tamanoBytes   Int?
+  version       Int           @default(1)
+  fechaEmision  DateTime?
+  fechaVencimiento DateTime?
+  itemId        String?
+  item          Item?         @relation(fields: [itemId], references: [id])
+  articuloId    String?
+  articulo      Articulo?     @relation(fields: [articuloId], references: [id])
+  movimientoId  String?
+  movimiento    Movimiento?   @relation(fields: [movimientoId], references: [id])
+  proveedorId   String?
+  proveedor     Proveedor?    @relation(fields: [proveedorId], references: [id])
+  subidoPorId   String?
+  subidoPor     Usuario?      @relation(fields: [subidoPorId], references: [id])
+  creadoEn      DateTime      @default(now())
+
+  @@index([fechaVencimiento])
+}
+
+// ───────────────────────────── Notificaciones y auditoría ─────────────────────────────
+
+/// Bandeja de salida de correos (ej. aviso al director por cada despacho).
+model Notificacion {
+  id           String             @id @default(cuid())
+  destinatario String
+  asunto       String
+  cuerpo       String
+  estado       EstadoNotificacion @default(PENDIENTE)
+  movimientoId String?
+  movimiento   Movimiento?        @relation(fields: [movimientoId], references: [id])
+  creadoEn     DateTime           @default(now())
+  enviadoEn    DateTime?
+  error        String?
+}
+
+model Auditoria {
+  id        String   @id @default(cuid())
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  accion    String
+  entidad   String
+  entidadId String
+  datos     Json?
+  fecha     DateTime @default(now())
+
+  @@index([entidad, entidadId])
+}
