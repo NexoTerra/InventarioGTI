@@ -1,0 +1,65 @@
+# InventarioGTI en la NAS UGREEN (UGOS Pro → Docker → Proyecto).
+# Copie .env.nas.example como .env y complete los valores antes de iniciar.
+name: inventario-gti
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventario_gti
+      POSTGRES_USER: gti
+      POSTGRES_PASSWORD: ${DB_CLAVE:?Defina DB_CLAVE en el archivo .env}
+      TZ: America/Bogota
+    volumes:
+      - ./datos/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gti -d inventario_gti"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: inventario-gti:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://gti:${DB_CLAVE}@db:5432/inventario_gti
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      AUTH_TRUST_HOST: "true"
+      APP_URL: ${APP_URL:-https://inventario.nexoterra.co}
+      USUARIOS_INICIALES: ${USUARIOS_INICIALES:-}
+    volumes:
+      - ./datos/app:/datos
+    ports:
+      # Acceso dentro de la oficina: http://IP-DE-LA-NAS:3080
+      - "${PUERTO_LOCAL:-3080}:3000"
+
+  respaldo:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: inventario_gti
+      POSTGRES_USER: gti
+      PGPASSWORD: ${DB_CLAVE}
+      TZ: America/Bogota
+    volumes:
+      - ./datos/respaldos:/respaldos
+      - ./docker/respaldo.sh:/respaldo.sh:ro
+    entrypoint: ["sh", "/respaldo.sh"]
+
+  # Publica la app en internet (https://inventario.nexoterra.co) sin abrir puertos del router.
+  tunel:
+    image: cloudflare/cloudflared:2025.8.1
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNEL_TOKEN:?Defina TUNEL_TOKEN en el archivo .env}

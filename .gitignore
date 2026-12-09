@@ -42,3 +42,6 @@ next-env.d.ts
 !.env.example
 /storage
 /storage-test
+/datos
+/lanzador/dist
+!.env.nas.example
