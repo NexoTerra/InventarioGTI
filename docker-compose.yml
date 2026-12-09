@@ -30,6 +30,8 @@ services:
       DATABASE_URL: postgresql://gti:${DB_CLAVE}@db:5432/inventario_gti
       AUTH_SECRET: ${AUTH_SECRET:-}
       AUTH_TRUST_HOST: "true"
+      # Dirección pública: sin esto, los redireccionamientos del ingreso apuntan a localhost:3000.
+      AUTH_URL: ${APP_URL:-https://inventario.nexoterra.co}
       APP_URL: ${APP_URL:-https://inventario.nexoterra.co}
       USUARIOS_INICIALES: ${USUARIOS_INICIALES:-}
     volumes:
