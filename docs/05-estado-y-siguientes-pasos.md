@@ -29,9 +29,18 @@ Rama de trabajo: `claude/beautiful-curie-aqkwoy`. Diseño y decisiones: `docs/01
   - Las motobombas de las actas no tienen número interno: se asignaron MOT-01 a MOT-04 en orden. Si no corresponden, corregir con un traslado.
   - Vista por equipo en `/taladros/<id>`: dotación por categoría con buscador, unidades serializadas, historial de salidas y lista de chequeo imprimible con firmas.
 
+- **Mayúsculas, QR, lector y guía (2026-12-09, imagen `inventario-gti:20261209`)**:
+  - Todo lo del inventario se guarda en MAYÚSCULAS (extensión de Prisma en `src/lib/mayusculas.ts` + `src/lib/db.ts`; la migración `20261209090000_inventario_en_mayusculas` pasó los datos existentes). Los formularios lo muestran en mayúscula mientras se escribe; correos y nombres de usuario no cambian.
+  - Códigos: movimientos `MOV-000123`, unidades por `codigoInterno`, artículos por `codigo`. El QR abre `https://inventario.nexoterra.co/q/<CÓDIGO>`; el código de barras (Code 128) lleva solo el código.
+  - Remisión imprimible con QR en `/movimientos/<id>` (se ofrece al guardar entradas y despachos). Fichas con QR en `/articulos/<id>` y `/unidades/<id>`. Etiquetas 62 × 40 mm en `/etiquetas` (por ubicación, categoría o código).
+  - Pistola lectora: USB en modo teclado (HID), sufijo Enter, Code 128 + QR, distribución «Español/Latinoamérica». Funciona en cualquier pantalla (detecta ráfagas de teclas) y en la caja de búsqueda (tecla `/`).
+  - Guía de uso en `/guia` con la lista viva «Pendientes por verificar» (`src/lib/inventario/verificacion.ts`).
+  - Si el build en la NAS falla con «An error occurred in `next/font`», es la descarga de la fuente de Google: volver a «Redistribuya» (para habilitar el botón basta un espacio en un comentario del compose).
 ## Pendiente
 1. Cargar los PDF de los equipos (`npm run importar:documentos -- <carpeta>` o desde cada hoja de vida).
 2. **Ícono en alta resolución**: el original (`public/marca/icono.png`) mide 143×143 y los íconos de 512 se ven algo suaves. Si llega el logo en vector o ≥512 px, reemplazarlo y correr `scripts/generar-iconos.ps1` y `lanzador/compilar.ps1`.
 3. Opcional: firmar `InventarioGTI.exe` (sin firma, SmartScreen puede advertir la primera vez que se abre).
 4. Repartir el lanzador (`lanzador/dist/`) en los equipos de la oficina.
-5. Preguntas abiertas: `docs/02-preguntas-abiertas.md`.
+5. Revisar la lista «Pendientes por verificar» de /guia (obras provisionales, seriales de brocas/zapatas/escariadores, motobombas, fichas incompletas, stock mínimo de insumos).
+6. Comprar/configurar la pistola lectora y una impresora de etiquetas (o usar hoja adhesiva carta).
+7. Preguntas abiertas: `docs/02-preguntas-abiertas.md`.
