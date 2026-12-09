@@ -86,7 +86,7 @@ export async function exigirRol(tx: Tx, usuarioId: string, roles: Rol[]) {
 
 /** Ubicaciones del sistema (BAJA, EXTERNA, TRANSITO): se crean si no existen. */
 export async function ubicacionSistema(tx: Tx, tipo: TipoUbicacion, nombre: string) {
-  const u = await tx.ubicacion.findFirst({ where: { tipo, nombre } });
+  const u = await tx.ubicacion.findFirst({ where: { tipo, nombre: { equals: nombre, mode: "insensitive" } } });
   return u ?? tx.ubicacion.create({ data: { tipo, nombre } });
 }
 
@@ -113,7 +113,7 @@ async function generarCodigo(tx: Tx, a: Articulo): Promise<string> {
 
 export async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: EstadoItem, d: DatosItemNuevo, costo?: number) {
   if (!a.serializado) throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre} no es serializado`);
-  const serial = d.serialFabricante?.trim() || undefined;
+  const serial = d.serialFabricante?.trim().toLocaleUpperCase("es-CO") || undefined;
   if (a.tipoCorte && REQUIERE_SERIAL.includes(a.tipoCorte) && !serial && !d.serialPendiente) {
     throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre}: el serial de fábrica es obligatorio`);
   }

@@ -80,6 +80,11 @@ export function FormSalida({ datos, tipo }: { datos: DatosFormulario; tipo: Tipo
     return (
       <Aviso tono="ok">
         <p>{respuesta.mensaje}</p>
+        {respuesta.remision && (
+          <a href={respuesta.remision} className="mt-2 inline-block font-medium text-marca underline">
+            Ver e imprimir la remisión con QR
+          </a>
+        )}
         <button className="mt-3 underline" onClick={() => location.reload()}>
           Registrar otro
         </button>

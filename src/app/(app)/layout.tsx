@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signOut } from "@/auth";
 import { exigirUsuario } from "@/lib/sesion";
 import { Navegacion } from "./navegacion";
+import { Lector } from "./lector";
 import { Icono } from "@/components/iconos";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </form>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-10 md:py-10 print:max-w-none print:p-0">{children}</main>
+      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-5 md:px-10 md:py-8 print:max-w-none print:p-0">
+        <div className="mb-6 flex items-center justify-end gap-3 print:hidden">
+          <Lector />
+        </div>
+        {children}
+      </main>
     </div>
   );
 }

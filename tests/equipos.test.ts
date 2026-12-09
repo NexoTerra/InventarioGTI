@@ -18,7 +18,7 @@ describe("Trípode de percusión como equipo de perforación", () => {
     await registrarEntrada({ usuarioId: e.supervisor.id, bodegaId: e.bodega.id, tipo: "AJUSTE", lineas: [{ articuloId: artTri.id, items: [{ codigoInterno: "TRI-01", nombre: "HIEARNS" }] }] });
     const tri = await prisma.item.findUniqueOrThrow({ where: { codigoInterno: "TRI-01" }, include: { ubicacionPropia: true } });
     expect(tri.lineasHabilitadas).toEqual(["AW"]);
-    expect(tri.ubicacionPropia?.nombre).toBe("Trípode TRI-01 HIEARNS");
+    expect(tri.ubicacionPropia?.nombre).toBe("TRÍPODE TRI-01 HIEARNS");
 
     const artZapAW = await prisma.articulo.create({
       data: { codigo: "ZAP-AW", nombre: "Zapata AW", categoriaId: cat.id, tipoControl: "HERRAMIENTA_CORTE", serializado: true, tipoCorte: "ZAPATA", linea: "AW" },

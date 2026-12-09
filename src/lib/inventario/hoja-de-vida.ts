@@ -84,7 +84,7 @@ export async function subirDocumento(p: {
   try {
     // Nueva versión si ya existe un documento del mismo tipo y título para el equipo.
     const previo = await prisma.documento.findFirst({
-      where: { itemId: itemId ?? null, tipo: p.tipo, titulo: p.titulo.trim() },
+      where: { itemId: itemId ?? null, tipo: p.tipo, titulo: { equals: p.titulo.trim(), mode: "insensitive" } },
       orderBy: { version: "desc" },
     });
     return await prisma.documento.create({

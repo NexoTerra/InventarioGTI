@@ -63,7 +63,7 @@ describe("Cargas y descargas automáticas", () => {
     const n = await prisma.notificacion.findMany({ where: { movimientoId: mov.id } });
     expect(n).toHaveLength(1);
     expect(n[0].destinatario).toBe("dir@gti.test");
-    expect(n[0].cuerpo).toContain("Bentonita: 4 SACO");
+    expect(n[0].cuerpo).toContain("BENTONITA: 4 SACO");
   });
 
   it("los taladros nuevos quedan registrados también como ubicación", async () => {

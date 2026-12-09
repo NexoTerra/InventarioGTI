@@ -1,6 +1,8 @@
 import { ultimosMovimientos } from "@/lib/inventario/consultas";
 import { Etiqueta, TIPO_MOVIMIENTO, Tarjeta, Titulo, Vacio, fecha, fmt, dia } from "@/components/ui";
 import { Icono } from "@/components/iconos";
+import Link from "next/link";
+import { codigoMovimiento } from "@/lib/codigos";
 
 /** Movimientos con más renglones que esto muestran el detalle plegado. */
 const RENGLONES_VISIBLES = 8;
@@ -30,15 +32,25 @@ export default async function Movimientos() {
             <Tarjeta key={m.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 font-medium">
-                  <span>
-                    #{m.consecutivo} · {TIPO_MOVIMIENTO[m.tipo]}
-                  </span>
+                  <Link href={`/movimientos/${m.id}`} className="hover:underline">
+                    <span className="font-mono text-sm text-marca">{codigoMovimiento(m.consecutivo)}</span> · {TIPO_MOVIMIENTO[m.tipo]}
+                  </Link>
                   {m.numeroSalida && <Etiqueta tono="verde">Salida {m.numeroSalida}</Etiqueta>}
                   {m.estado === "PENDIENTE_CONFIRMACION" && <Etiqueta tono="ambar">Esperando confirmación en campo</Etiqueta>}
                 </div>
-                <div className="text-xs text-tenue">
-                  {fecha(m.fecha)} · {m.registradoPor.nombre}
-                  {m.confirmadoPorNombre && ` · confirmó ${m.confirmadoPorNombre}`}
+                <div className="flex items-center gap-3 text-xs text-tenue">
+                  <span>
+                    {fecha(m.fecha)} · {m.registradoPor.nombre}
+                    {m.confirmadoPorNombre && ` · confirmó ${m.confirmadoPorNombre}`}
+                  </span>
+                  <Link
+                    href={`/movimientos/${m.id}`}
+                    className="inline-flex items-center gap-1 rounded-md border border-borde px-2 py-1 font-medium text-tinta-suave hover:bg-lienzo"
+                    title="Remisión con QR para imprimir"
+                  >
+                    <Icono nombre="qr" className="h-3.5 w-3.5" />
+                    Remisión
+                  </Link>
                 </div>
               </div>
               <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-tinta-suave">

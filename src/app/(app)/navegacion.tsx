@@ -23,10 +23,16 @@ const GRUPOS: { titulo?: string; enlaces: Enlace[] }[] = [
     enlaces: [
       { href: "/inventario", texto: "Existencias", icono: "existencias" },
       { href: "/movimientos", texto: "Movimientos", icono: "movimientos" },
+      { href: "/etiquetas", texto: "Etiquetas QR", icono: "qr" },
       { href: "/chatarra", texto: "Chatarra", icono: "chatarra" },
     ],
   },
-  { enlaces: [{ href: "/administracion", texto: "Administración", icono: "administracion", gestion: true }] },
+  {
+    enlaces: [
+      { href: "/guia", texto: "Guía de uso", icono: "guia" },
+      { href: "/administracion", texto: "Administración", icono: "administracion", gestion: true },
+    ],
+  },
 ];
 
 export function Navegacion({ esSupervisor, gestiona }: { esSupervisor: boolean; gestiona: boolean }) {

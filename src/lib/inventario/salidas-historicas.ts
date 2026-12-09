@@ -23,6 +23,7 @@ import {
   type Tx,
 } from "./movimientos";
 import { ErrorNegocio } from "./errores";
+import { mayuscula } from "@/lib/mayusculas";
 
 export type SalidaActa = {
   numero: string;
@@ -101,7 +102,8 @@ export function clasificar(categoria: string, descripcion: string): Clase {
 }
 
 async function categoriaId(tx: Tx, nombre: string) {
-  return (await tx.categoria.upsert({ where: { nombre }, create: { nombre }, update: {} })).id;
+  const n = mayuscula(nombre);
+  return (await tx.categoria.upsert({ where: { nombre: n }, create: { nombre: n }, update: {} })).id;
 }
 
 /** Busca el artículo por código o por nombre; si no existe lo crea con el siguiente código libre. */
@@ -178,7 +180,7 @@ export async function cargarSalidaHistorica(usuarioId: string, s: SalidaActa): P
     if (!equipo?.ubicacionPropia) throw new ErrorNegocio("DATOS_INVALIDOS", `${s.numero}: no existe el equipo ${codigoEquipo} (${s.equipo})`);
     const ubEquipo = equipo.ubicacionPropia;
     const bodega =
-      (await tx.ubicacion.findFirst({ where: { tipo: "BODEGA", nombre: "Bodega principal" } })) ??
+      (await tx.ubicacion.findFirst({ where: { tipo: "BODEGA", nombre: { equals: "Bodega principal", mode: "insensitive" } } })) ??
       (await tx.ubicacion.findFirst({ where: { tipo: "BODEGA", activa: true }, orderBy: { nombre: "asc" } }));
     if (!bodega) throw new ErrorNegocio("DATOS_INVALIDOS", "No hay ninguna bodega registrada");
 

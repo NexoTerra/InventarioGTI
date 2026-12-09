@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listarItems } from "@/lib/inventario/consultas";
+import { rutaUnidad } from "@/lib/inventario/busqueda";
 import { usuarioActual } from "@/lib/sesion";
 import { ESTADO_ITEM, Etiqueta, Tarjeta, Titulo, Vacio } from "@/components/ui";
 
@@ -23,7 +24,7 @@ export default async function Equipos() {
         <Tabla items={activos} mostrarCompletitud enlazar />
       </Tarjeta>
       <Tarjeta titulo={`Brocas, zapatas y escariadores (${corte.length})`}>
-        <Tabla items={corte} />
+        <Tabla items={corte} enlazar />
       </Tarjeta>
     </>
   );
@@ -52,7 +53,7 @@ function Tabla({ items, mostrarCompletitud, enlazar }: { items: Awaited<ReturnTy
               <tr key={i.id}>
                 <td className="py-2 pr-3 font-mono text-sm">
                   {enlazar ? (
-                    <Link href={`/equipos/${i.id}`} className="text-marca underline">
+                    <Link href={rutaUnidad(i)} className="text-marca underline">
                       {i.codigoInterno}
                     </Link>
                   ) : (

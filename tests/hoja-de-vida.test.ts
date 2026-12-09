@@ -65,8 +65,8 @@ describe("Documentos y vencimientos", () => {
 
     let alertas = await documentosPorVencer(30, hoy);
     expect(alertas.map((a) => [a.documento.titulo, a.vencido])).toEqual([
-      ["Póliza todo riesgo", true],
-      ["Certificado", false],
+      ["PÓLIZA TODO RIESGO", true],
+      ["CERTIFICADO", false],
     ]);
 
     const v2 = await subirDocumento({
@@ -80,7 +80,7 @@ describe("Documentos y vencimientos", () => {
     });
     expect(v2.version).toBe(2);
     alertas = await documentosPorVencer(30, hoy);
-    expect(alertas.map((a) => a.documento.titulo)).toEqual(["Certificado"]);
+    expect(alertas.map((a) => a.documento.titulo)).toEqual(["CERTIFICADO"]);
   });
 
   it("rechaza vencimiento anterior a la emisión", async () => {

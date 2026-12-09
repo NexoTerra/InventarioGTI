@@ -15,7 +15,7 @@ export function FormUsuario() {
   return (
     <form action={a} className="grid gap-3 md:grid-cols-4 md:items-end">
       <Campo etiqueta="Nombre">
-        <input name="nombre" required className={clasesCampo} />
+        <input name="nombre" required data-normal className={clasesCampo} />
       </Campo>
       <Campo etiqueta="Correo">
         <input name="email" type="email" required className={clasesCampo} />
@@ -46,7 +46,7 @@ export function FormProyecto() {
         <input name="codigo" required className={`${clasesCampo} uppercase`} placeholder="25-107" />
       </Campo>
       <Campo etiqueta="Nombre">
-        <input name="nombre" required className={clasesCampo} />
+        <input name="nombre" required data-normal className={clasesCampo} />
       </Campo>
       <Campo etiqueta="Cliente">
         <input name="cliente" className={clasesCampo} />
@@ -81,7 +81,7 @@ export function FormBodega() {
   return (
     <form action={a} className="grid gap-3 md:grid-cols-3 md:items-end">
       <Campo etiqueta="Nombre">
-        <input name="nombre" required className={clasesCampo} />
+        <input name="nombre" required data-normal className={clasesCampo} />
       </Campo>
       <Campo etiqueta="Tipo">
         <select name="tipo" className={clasesCampo}>

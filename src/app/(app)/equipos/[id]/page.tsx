@@ -7,6 +7,7 @@ import { usuarioActual, puedeGestionar } from "@/lib/sesion";
 import { ESTADO_ITEM, EncabezadoGTI, Etiqueta, TIPO_MOVIMIENTO, fecha } from "@/components/ui";
 import { FormDocumento, FormMantenimiento, FormPlan } from "../formularios";
 import { BotonImprimir } from "./imprimir";
+import { Qr } from "@/components/codigo";
 
 const fechaCorta = (d: Date) => d.toLocaleDateString("es-CO", { timeZone: "UTC" });
 const sumarMeses = (d: Date, m: number) => {
@@ -108,14 +109,19 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
 
       <EncabezadoGTI subtitulo="FICHA TÉCNICA DE EQUIPOS DE PERFORACIÓN" codigo={item.codigoHojaVida} />
 
-      <div className="mt-4 flex flex-wrap items-baseline gap-3">
-        <h1 className="font-display text-2xl font-semibold">
-          {item.codigoInterno} {item.nombre && `· ${item.nombre}`}
-        </h1>
-        <Etiqueta tono={est.tono}>{est.texto}</Etiqueta>
-        <span className="text-sm text-tenue">{item.ubicacion.nombre}</span>
-        {item.lineasHabilitadas.length > 0 && <Etiqueta>Líneas {item.lineasHabilitadas.join(" · ")}</Etiqueta>}
-        <span className="text-sm text-tenue print:hidden">Ficha {item.completitudPct}% completa</span>
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="font-display text-2xl font-semibold">
+            {item.codigoInterno} {item.nombre && `· ${item.nombre}`}
+          </h1>
+          <Etiqueta tono={est.tono}>{est.texto}</Etiqueta>
+          <span className="text-sm text-tenue">{item.ubicacion.nombre}</span>
+          {item.lineasHabilitadas.length > 0 && <Etiqueta>Líneas {item.lineasHabilitadas.join(" · ")}</Etiqueta>}
+          <span className="text-sm text-tenue print:hidden">Ficha {item.completitudPct}% completa</span>
+        </div>
+        <Link href={`/etiquetas?codigo=${encodeURIComponent(item.codigoInterno)}`} title="Imprimir etiqueta QR" className="shrink-0 rounded-lg border border-borde bg-white p-1.5">
+          <Qr codigo={item.codigoInterno} className="h-20 w-20" />
+        </Link>
       </div>
 
       <Seccion titulo="Datos generales">
@@ -225,7 +231,11 @@ export default async function HojaDeVida({ params }: { params: Promise<{ id: str
           <ul className="text-sm">
             {herramientas.map((h) => (
               <li key={h.id}>
-                {h.linea} · {h.tipoCorte?.toLowerCase()} · {h.codigoInterno} {h.serialFabricante && `· S/N ${h.serialFabricante}`}
+                {h.linea} · {h.tipoCorte?.toLowerCase()} ·{" "}
+                <Link href={`/unidades/${h.id}`} className="font-mono text-marca hover:underline">
+                  {h.codigoInterno}
+                </Link>{" "}
+                {h.serialFabricante && `· S/N ${h.serialFabricante}`}
               </li>
             ))}
           </ul>

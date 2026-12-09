@@ -18,9 +18,10 @@ import { crearProveedor } from "@/lib/inventario/catalogo";
 import { guardarArchivo } from "@/lib/archivos";
 import { prisma } from "@/lib/db";
 
-export type Respuesta = { ok: true; mensaje: string; url?: string } | { ok: false; error: string } | null;
+/** remision: ruta de la remisión con QR del movimiento recién registrado. */
+export type Respuesta = { ok: true; mensaje: string; url?: string; remision?: string } | { ok: false; error: string } | null;
 
-async function manejar(fn: () => Promise<{ mensaje: string; url?: string }>): Promise<Respuesta> {
+async function manejar(fn: () => Promise<{ mensaje: string; url?: string; remision?: string }>): Promise<Respuesta> {
   try {
     const r = await fn();
     revalidatePath("/", "layout");
@@ -52,13 +53,13 @@ export async function registrarSalida(_: Respuesta, f: FormData): Promise<Respue
     switch (d.tipo) {
       case "DESPACHO":
         m = await despachar(base);
-        return { mensaje: `Despacho #${m.consecutivo} registrado. Se envió aviso al director.` };
+        return { mensaje: `Despacho #${m.consecutivo} registrado. Se envió aviso al director.` , remision: `/movimientos/${m.id}` };
       case "TRASLADO":
         m = await trasladar(base);
-        return { mensaje: `Traslado #${m.consecutivo} registrado.` };
+        return { mensaje: `Traslado #${m.consecutivo} registrado.` , remision: `/movimientos/${m.id}` };
       case "DEVOLUCION":
         m = await devolver(base);
-        return { mensaje: `Devolución #${m.consecutivo} registrada.` };
+        return { mensaje: `Devolución #${m.consecutivo} registrada.` , remision: `/movimientos/${m.id}` };
       case "BAJA":
         if (!d.observaciones?.trim()) throw new ErrorNegocio("DATOS_INVALIDOS", "Indique el motivo de la baja");
         m = await darDeBaja({
@@ -67,7 +68,7 @@ export async function registrarSalida(_: Respuesta, f: FormData): Promise<Respue
           motivo: d.observaciones,
           lineas: d.lineas.map((l) => ("itemId" in l ? { itemId: l.itemId } : l)),
         });
-        return { mensaje: `Baja #${m.consecutivo} registrada. Queda como chatarra pendiente de venta.` };
+        return { mensaje: `Baja #${m.consecutivo} registrada. Queda como chatarra pendiente de venta.` , remision: `/movimientos/${m.id}` };
       case "CONSUMO":
         m = await registrarConsumo({
           usuarioId: u.id,
@@ -75,7 +76,7 @@ export async function registrarSalida(_: Respuesta, f: FormData): Promise<Respue
           observaciones: d.observaciones,
           lineas: d.lineas.filter((l): l is { articuloId: string; cantidad: number } => "articuloId" in l),
         });
-        return { mensaje: `Consumo #${m.consecutivo} registrado.` };
+        return { mensaje: `Consumo #${m.consecutivo} registrado.` , remision: `/movimientos/${m.id}` };
     }
   });
 }
@@ -131,7 +132,7 @@ export async function registrarEntradaAccion(_: Respuesta, f: FormData): Promise
         },
       });
     }
-    return { mensaje: `Entrada #${m.consecutivo} registrada.` };
+    return { mensaje: `Entrada #${m.consecutivo} registrada.` , remision: `/movimientos/${m.id}` };
   });
 }
 
@@ -151,7 +152,7 @@ export async function registrarDespachoDirecto(_: Respuesta, f: FormData): Promi
     const proveedorId = d.proveedorNuevo?.trim() ? (await crearProveedor({ nombre: d.proveedorNuevo })).id : d.proveedorId;
     if (!proveedorId) throw new ErrorNegocio("DATOS_INVALIDOS", "Seleccione el proveedor");
     const r = await crearDespachoDirecto({ usuarioId: u.id, proveedorId, destinoId: d.destinoId, numeroFactura: d.numeroFactura, observaciones: d.observaciones, lineas: d.lineas });
-    return { mensaje: `Despacho directo #${r.movimiento.consecutivo} creado. Envíe este link al perforador (vence en 7 días):`, url: r.url };
+    return { mensaje: `Despacho directo #${r.movimiento.consecutivo} creado. Envíe este link al perforador (vence en 7 días):`, url: r.url, remision: `/movimientos/${r.movimiento.id}` };
   });
 }
 
@@ -174,6 +175,6 @@ export async function venderChatarraAccion(_: Respuesta, f: FormData): Promise<R
     const comprador = String(f.get("comprador") ?? "").trim();
     if (!comprador) throw new ErrorNegocio("DATOS_INVALIDOS", "Indique el comprador");
     const m = await venderChatarra({ usuarioId: u.id, comprador, itemIds, cantidades });
-    return { mensaje: `Venta de chatarra #${m.consecutivo} registrada.` };
+    return { mensaje: `Venta de chatarra #${m.consecutivo} registrada.` , remision: `/movimientos/${m.id}` };
   });
 }

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
+/** Los textos del inventario se ven y se guardan en MAYÚSCULAS (correo y datos de personas marcados con data-normal no). */
 export const clasesCampo =
-  "block w-full rounded-lg border border-borde-fuerte bg-superficie px-3 py-2 text-sm text-tinta placeholder:text-tenue focus:border-marca focus:outline-none focus:ring-2 focus:ring-marca/20";
+  "block w-full rounded-lg border border-borde-fuerte bg-superficie px-3 py-2 text-sm text-tinta placeholder:text-tenue focus:border-marca focus:outline-none focus:ring-2 focus:ring-marca/20 [&:is(input:not([type=email]):not([data-normal]),textarea)]:uppercase";
 
 export function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (

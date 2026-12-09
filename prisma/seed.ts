@@ -2,13 +2,14 @@
  * Datos de ejemplo para desarrollo: catálogo base y la flota real
  * (4 taladros, 3 trípodes, 6 motobombas): RAMROD, JOY, XY-1B, PETTY y HIEARNS con su hoja de vida.
  */
-import { PrismaClient, type Linea, type Rol, type TipoCorte } from "@prisma/client";
+import { type Linea, type Rol, type TipoCorte } from "@prisma/client";
+import { prisma } from "../src/lib/db";
 import { registrarEntrada } from "../src/lib/inventario/movimientos";
 import { crearArticulo } from "../src/lib/inventario/catalogo";
 import { asignarClaveTemporal } from "../src/lib/claves";
 import { EQUIPOS, ultimaEjecucion } from "./datos/equipos";
 
-const prisma = new PrismaClient();
+// Usa el cliente de la app para que el catálogo inicial también quede en MAYÚSCULAS.
 
 async function main() {
   if (await prisma.usuario.count()) {

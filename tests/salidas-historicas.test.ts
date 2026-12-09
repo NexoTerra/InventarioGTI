@@ -53,8 +53,8 @@ describe("Carga de salidas grupales históricas", () => {
 
     const saldos = await prisma.saldo.findMany({ where: { ubicacionId: e.ubTal01.id }, include: { articulo: true } });
     const de = (codigoONombre: string) => saldos.find((s) => s.articulo.codigo === codigoONombre || s.articulo.nombre === codigoONombre);
-    expect(Number(de("Tubería NQ 3 m")?.cantidad)).toBe(10); // se une al artículo existente del catálogo
-    expect(Number(de("LLAVE MIXTA 14 mm")?.cantidad)).toBe(3); // renglones repetidos se suman
+    expect(Number(de("TUBERÍA NQ 3 M")?.cantidad)).toBe(10); // se une al artículo existente del catálogo
+    expect(Number(de("LLAVE MIXTA 14 MM")?.cantidad)).toBe(3); // renglones repetidos se suman
     expect(de("ELEVADOR NQ")).toBeTruthy();
     expect(await prisma.saldo.count({ where: { ubicacionId: e.bodega.id, cantidad: { not: 0 } } })).toBe(0);
 
