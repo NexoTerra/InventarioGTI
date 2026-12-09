@@ -42,6 +42,11 @@ export async function estadoTaladros() {
         prisma.item.findMany({ where: { ubicacionId: ub.id, tipoCorte: { not: null } }, orderBy: { codigoInterno: "asc" } }),
         prisma.saldo.findMany({ where: { ubicacionId: ub.id, cantidad: { gt: 0 } }, include: { articulo: true } }),
       ]);
+      const ultimaSalida = await prisma.movimiento.findFirst({
+        where: { destinoId: ub.id, numeroSalida: { not: null }, estado: "CONFIRMADO" },
+        orderBy: [{ fecha: "desc" }, { consecutivo: "desc" }],
+        include: { proyecto: true },
+      });
       const porLinea = t.lineasHabilitadas.map((linea) => ({
         linea,
         tipos: TIPOS_CORTE.map((tipo) => ({
@@ -49,9 +54,43 @@ export async function estadoTaladros() {
           items: herramientas.filter((h) => h.linea === linea && h.tipoCorte === tipo),
         })),
       }));
-      return { taladro: t, ubicacionTaladroId: ub.id, porLinea, saldos };
+      return { taladro: t, ubicacionTaladroId: ub.id, porLinea, saldos, ultimaSalida };
     }),
   );
+}
+
+/** Todo lo que lleva un taladro o trípode: dotación por cantidad, unidades serializadas y sus salidas. */
+export async function detalleTaladro(itemId: string) {
+  const t = await prisma.item.findUnique({
+    where: { id: itemId },
+    include: { articulo: true, ubicacion: { include: { proyecto: true } }, ubicacionPropia: true },
+  });
+  if (!t?.ubicacionPropia || !TIPOS_PERFORACION.includes(t.articulo.tipoActivo!)) return null;
+  const ub = t.ubicacionPropia;
+  const [saldos, unidades, salidas] = await Promise.all([
+    prisma.saldo.findMany({
+      where: { ubicacionId: ub.id, cantidad: { gt: 0 } },
+      include: { articulo: { include: { categoria: true } } },
+    }),
+    prisma.item.findMany({ where: { ubicacionId: ub.id }, include: { articulo: true }, orderBy: { codigoInterno: "asc" } }),
+    prisma.movimiento.findMany({
+      where: { OR: [{ destinoId: ub.id }, { lineas: { some: { itemId: t.id } } }], estado: "CONFIRMADO" },
+      include: { origen: true, destino: true, proyecto: true, registradoPor: true, _count: { select: { lineas: true } } },
+      orderBy: [{ fecha: "desc" }, { consecutivo: "desc" }],
+      take: 30,
+    }),
+  ]);
+  const dotacion = saldos
+    .map((s) => ({
+      articuloId: s.articuloId,
+      codigo: s.articulo.codigo,
+      nombre: s.articulo.nombre,
+      categoria: s.articulo.categoria.nombre,
+      unidad: s.articulo.unidad,
+      cantidad: Number(s.cantidad),
+    }))
+    .sort((a, b) => a.categoria.localeCompare(b.categoria, "es") || a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+  return { taladro: t, ubicacionTaladroId: ub.id, dotacion, unidades, salidas };
 }
 
 /** Existencias por cantidad agrupadas por artículo, con desglose por ubicación. */

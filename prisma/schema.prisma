@@ -312,6 +312,12 @@ model Movimiento {
   valorVenta     Decimal?         @db.Decimal(14, 2)
   observaciones  String?
 
+  /// Documento de salida en papel que respalda el despacho (ej. "G-36", Salida Grupal).
+  numeroSalida      String?   @unique
+  /// Quien recibe en obra (perforador / responsable del frente).
+  responsableRecibe String?
+  retornoEstimado   DateTime? @db.Date
+
   // Despacho directo proveedor → campo: link de confirmación para el perforador
   tokenConfirmacion String?   @unique
   tokenExpiraEn     DateTime?

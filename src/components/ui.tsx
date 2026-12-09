@@ -87,6 +87,26 @@ export function fmt(n: number) {
   return n.toLocaleString("es-CO", { maximumFractionDigits: 3 });
 }
 
+export function soloFecha(d: Date) {
+  return d.toLocaleDateString("es-CO", { dateStyle: "medium", timeZone: "America/Bogota" });
+}
+
+/** Para columnas de solo fecha (@db.Date): llegan a medianoche UTC y no deben correrse de día. */
+export function dia(d: Date) {
+  return d.toLocaleDateString("es-CO", { dateStyle: "medium", timeZone: "UTC" });
+}
+
+/** Cifra destacada para tableros (artículos, unidades, salidas...). */
+export function Cifra({ valor, etiqueta, detalle }: { valor: ReactNode; etiqueta: ReactNode; detalle?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-borde bg-superficie px-4 py-3 shadow-suave print:shadow-none">
+      <div className="text-xs font-medium text-tenue">{etiqueta}</div>
+      <div className="mt-1 font-display text-2xl font-semibold tabular-nums text-tinta">{valor}</div>
+      {detalle && <div className="mt-0.5 text-xs text-tenue">{detalle}</div>}
+    </div>
+  );
+}
+
 export function fecha(d: Date) {
   return d.toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
 }

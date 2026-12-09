@@ -20,7 +20,7 @@ import { calcularCompletitud, type DatosTecnicos } from "./completitud";
 import { esPerforadora } from "./fichas";
 import { eliminarArchivo, guardarArchivo, type ArchivoGuardado, type ArchivoSubido } from "@/lib/archivos";
 
-type Tx = Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
 
 export const MAX_POR_TIPO_Y_LINEA = 2;
 /** Brocas y zapatas traen serial de fábrica legible; los escariadores no. */
@@ -44,6 +44,8 @@ export type DatosItemNuevo = {
   lineasHabilitadas?: Prisma.ItemCreatelineasHabilitadasInput["set"];
   datosTecnicos?: DatosTecnicos;
   notas?: string;
+  /** Solo cargas históricas: unidad registrada en un acta sin serial; se verifica al volver a bodega. */
+  serialPendiente?: boolean;
 };
 
 export type LineaEntrada = {
@@ -65,7 +67,7 @@ export type LineaSalida =
 
 // ───────────────────────────── Utilidades internas ─────────────────────────────
 
-async function ejecutar<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+export async function ejecutar<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
   try {
     return await prisma.$transaction(fn, { isolationLevel: "ReadCommitted", timeout: 20_000 });
   } catch (e) {
@@ -73,7 +75,7 @@ async function ejecutar<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
   }
 }
 
-async function exigirRol(tx: Tx, usuarioId: string, roles: Rol[]) {
+export async function exigirRol(tx: Tx, usuarioId: string, roles: Rol[]) {
   const u = await tx.usuario.findUnique({ where: { id: usuarioId } });
   if (!u || !u.activo) throw new ErrorNegocio("SIN_PERMISO", "Usuario no válido");
   if (!roles.includes(u.rol)) {
@@ -88,8 +90,8 @@ export async function ubicacionSistema(tx: Tx, tipo: TipoUbicacion, nombre: stri
   return u ?? tx.ubicacion.create({ data: { tipo, nombre } });
 }
 
-const nombreBaja = "Chatarra (pendiente de venta)";
-const nombreExterna = "Externo (proveedores / compradores)";
+export const nombreBaja = "Chatarra (pendiente de venta)";
+export const nombreExterna = "Externo (proveedores / compradores)";
 
 const PREFIJO: Record<string, string> = {
   BROCA: "BRO",
@@ -109,10 +111,10 @@ async function generarCodigo(tx: Tx, a: Articulo): Promise<string> {
   return `${prefijo}${String(n + 1).padStart(4, "0")}`;
 }
 
-async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: EstadoItem, d: DatosItemNuevo, costo?: number) {
+export async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: EstadoItem, d: DatosItemNuevo, costo?: number) {
   if (!a.serializado) throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre} no es serializado`);
   const serial = d.serialFabricante?.trim() || undefined;
-  if (a.tipoCorte && REQUIERE_SERIAL.includes(a.tipoCorte) && !serial) {
+  if (a.tipoCorte && REQUIERE_SERIAL.includes(a.tipoCorte) && !serial && !d.serialPendiente) {
     throw new ErrorNegocio("DATOS_INVALIDOS", `${a.nombre}: el serial de fábrica es obligatorio`);
   }
   if (serial && (await tx.item.findFirst({ where: { articuloId: a.id, serialFabricante: serial } }))) {
@@ -149,7 +151,7 @@ async function crearItem(tx: Tx, a: Articulo, ubicacionId: string, estado: Estad
   return item;
 }
 
-async function sumarSaldo(tx: Tx, articuloId: string, ubicacionId: string, cantidad: number) {
+export async function sumarSaldo(tx: Tx, articuloId: string, ubicacionId: string, cantidad: number) {
   await tx.saldo.upsert({
     where: { articuloId_ubicacionId: { articuloId, ubicacionId } },
     create: { articuloId, ubicacionId, cantidad },
@@ -157,7 +159,7 @@ async function sumarSaldo(tx: Tx, articuloId: string, ubicacionId: string, canti
   });
 }
 
-async function restarSaldo(tx: Tx, a: Articulo, ubicacion: Ubicacion, cantidad: number) {
+export async function restarSaldo(tx: Tx, a: Articulo, ubicacion: Ubicacion, cantidad: number) {
   const r = await tx.saldo.updateMany({
     where: { articuloId: a.id, ubicacionId: ubicacion.id, cantidad: { gte: cantidad } },
     data: { cantidad: { decrement: cantidad } },
@@ -172,7 +174,7 @@ async function restarSaldo(tx: Tx, a: Articulo, ubicacion: Ubicacion, cantidad: 
 }
 
 /** Mueve un ítem verificando que siga en el origen esperado (evita dobles despachos). */
-async function moverItem(tx: Tx, itemId: string, desdeId: string, hacia: Ubicacion, estado: EstadoItem, extra: Prisma.ItemUpdateManyMutationInput = {}) {
+export async function moverItem(tx: Tx, itemId: string, desdeId: string, hacia: Ubicacion, estado: EstadoItem, extra: Prisma.ItemUpdateManyMutationInput = {}) {
   const r = await tx.item.updateMany({
     where: { id: itemId, ubicacionId: desdeId },
     data: { ubicacionId: hacia.id, estado, ...extra },
@@ -208,7 +210,7 @@ export async function herramientasEnTaladro(tx: Tx | typeof prisma, ubicacionTal
  * Si el taladro ya tiene el máximo del mismo tipo y línea, exige `itemRetiradoId`,
  * que sale primero del taladro a BAJA (chatarra) y luego entra la nueva.
  */
-async function asignarHerramientaATaladro(
+export async function asignarHerramientaATaladro(
   tx: Tx,
   item: Item,
   desdeId: string,
@@ -255,7 +257,7 @@ async function notificarDirectores(tx: Tx, movimientoId: string, asunto: string,
   });
 }
 
-async function auditar(tx: Tx, usuarioId: string | null, accion: string, entidadId: string, datos?: unknown) {
+export async function auditar(tx: Tx, usuarioId: string | null, accion: string, entidadId: string, datos?: unknown) {
   await tx.auditoria.create({
     data: { usuarioId, accion, entidad: "Movimiento", entidadId, datos: (datos ?? undefined) as Prisma.InputJsonValue },
   });

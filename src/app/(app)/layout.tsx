@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signOut } from "@/auth";
 import { exigirUsuario } from "@/lib/sesion";
 import { Navegacion } from "./navegacion";
+import { Icono } from "@/components/iconos";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +37,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="truncate text-sm font-medium text-tinta">{u.nombre}</div>
             <div className="truncate text-xs text-tenue">{ROL[u.rol]}</div>
           </div>
-          <Link href="/cambiar-clave" className="rounded-md px-2 py-1 text-xs text-tenue hover:bg-lienzo hover:text-tinta" title="Cambiar contraseña">
-            Clave
+          <Link href="/cambiar-clave" className="rounded-md p-2 text-tenue hover:bg-lienzo hover:text-tinta" title="Cambiar contraseña" aria-label="Cambiar contraseña">
+            <Icono nombre="clave" className="h-4 w-4" />
           </Link>
           <form
             action={async () => {
@@ -45,8 +46,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               await signOut({ redirectTo: "/ingresar" });
             }}
           >
-            <button className="rounded-md px-2 py-1 text-xs text-tenue hover:bg-lienzo hover:text-tinta" title={`Cerrar sesión (${u.email})`} aria-label="Cerrar sesión">
-              Salir
+            <button className="rounded-md p-2 text-tenue hover:bg-lienzo hover:text-tinta" title={`Cerrar sesión (${u.email})`} aria-label="Cerrar sesión">
+              <Icono nombre="salir" className="h-4 w-4" />
             </button>
           </form>
         </div>
