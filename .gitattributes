@@ -1,0 +1,10 @@
+# Todo lo que corre en los contenedores Linux debe tener finales de línea LF,
+# aunque se trabaje en Windows (core.autocrlf=true).
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cs text eol=crlf
+*.ini text eol=crlf
+*.png binary
+*.ico binary
+*.jpg binary
+*.pdf binary
