@@ -25,6 +25,11 @@ async function main() {
       const [email, rol, nombre] = x.split(":");
       return { email: email.trim().toLowerCase(), rol: rol.trim() as Rol, nombre: (nombre ?? email).trim() };
     });
+  if (!iniciales.some((u) => u.rol === "SUPERVISOR")) {
+    throw new Error(
+      "USUARIOS_INICIALES debe incluir al menos un usuario con rol SUPERVISOR (formato: correo:ROL:Nombre;correo:ROL:Nombre).",
+    );
+  }
   console.log("Usuarios iniciales (contraseña temporal, deben cambiarla al ingresar):");
   for (const u of iniciales) {
     const creado = await prisma.usuario.create({ data: u });
