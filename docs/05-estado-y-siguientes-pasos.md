@@ -19,7 +19,15 @@ Rama de trabajo: `claude/beautiful-curie-aqkwoy`. Diseño y decisiones: `docs/01
   - Túnel de Cloudflare `inventario-gti` (Networking → Tunnels) con la ruta `inventario.nexoterra.co` → `http://app:3000`.
   - Usuarios iniciales: Octavio Ospina (SUPERVISOR), Felipe Madrid (DIRECTOR), Jorge Triana (CONSULTA), John Benavides (ADMIN). Las contraseñas temporales solo salen en el registro del primer arranque; si el contenedor se recrea se pierden. Para generar una nueva: Docker → Contenedor → `inventario-gti-app-1` → Terminal → `npm run -s usuarios:restablecer -- correo@dominio`.
   - Los cambios en el compose se aplican en Docker → Proyecto → `inventario-gti` → Configuración de Compose → editar → «Redistribuya» (Parar/Iniciar no recrea los contenedores). UGOS usa su propia copia `docker-compose.yaml` en la carpeta del proyecto.
-  - Para actualizar: copiar el código nuevo a la carpeta (con finales de línea LF, p. ej. `git -c core.autocrlf=false archive`), sin tocar `.env` ni `datos/`, y en Docker → Proyecto → `inventario-gti` reconstruir.
+  - Para actualizar: copiar el código nuevo a la carpeta (con finales de línea LF, p. ej. `git archive HEAD`), sin tocar `.env`, `docker-compose.yaml` ni la carpeta `datos/` de la raíz (ojo: `robocopy /XD datos` también salta `prisma/datos`; cópiela aparte). Luego, en la Configuración de Compose, **cambiar la etiqueta de la imagen** de la app (`image: inventario-gti:AAAAMMDD`) y «Redistribuya»: si la etiqueta no cambia, UGOS reutiliza la imagen vieja y no reconstruye. Las migraciones se aplican solas al arrancar.
+
+- **Salidas grupales por taladro (2026-12-08)**: las 9 actas en papel (G-28 a G-41: RAMROD, XY-1B, JOY, PETTY y trípode 1) están transcritas en `prisma/datos/salidas-2026/*.json`. Cada acta se verificó contra su total impreso.
+  - Carga: `npm run -s inventario:cargar-salidas` (en la Terminal del contenedor de la app). Es idempotente: las actas ya cargadas se saltan. `-- --revisar` solo valida.
+  - Cada acta queda como: ajuste en bodega (inventario previo) → despacho de la dotación a la ubicación del taladro (con número de salida, quien recibe y retorno estimado) → despacho del equipo a la obra. La bodega no cambia y no se envían correos al director.
+  - Se crearon las obras 26-086, 26-087 y 26-056 con nombre provisional («Obra 26-0xx»): completar nombre y cliente en Administración. XY-1B no tiene obra en el acta y quedó en bodega.
+  - Brocas, zapatas y escariadores de las actas se crearon sin serial («serial por verificar»): verificarlo cuando vuelvan a bodega. JOY, XY-1B y PETTY quedaron con la línea HQ habilitada porque sus actas les asignan zapata HQ.
+  - Las motobombas de las actas no tienen número interno: se asignaron MOT-01 a MOT-04 en orden. Si no corresponden, corregir con un traslado.
+  - Vista por equipo en `/taladros/<id>`: dotación por categoría con buscador, unidades serializadas, historial de salidas y lista de chequeo imprimible con firmas.
 
 ## Pendiente
 1. Cargar los PDF de los equipos (`npm run importar:documentos -- <carpeta>` o desde cada hoja de vida).
