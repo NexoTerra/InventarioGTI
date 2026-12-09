@@ -8,6 +8,9 @@ const quicksand = Quicksand({ subsets: ["latin"], weight: ["500", "600"], variab
 export const metadata: Metadata = {
   title: "InventarioGTI · Geotech Ingeniería",
   description: "Inventario y seguimiento de equipos de perforación — Geotech Ingeniería",
+  applicationName: "InventarioGTI",
+  appleWebApp: { capable: true, title: "InventarioGTI", statusBarStyle: "default" },
+  icons: { apple: "/marca/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f3f7f9" };
