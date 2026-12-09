@@ -17,7 +17,8 @@ Rama de trabajo: `claude/beautiful-curie-aqkwoy`. Diseño y decisiones: `docs/01
   - NAS «MARIyJOHN» (UGOS Pro), proyecto Docker `inventario-gti` en la carpeta compartida `docker/inventario-gti` (contenedores db, app, respaldo, tunel). Acceso remoto a la NAS: UGREENlink o Tailscale (`nas-mariyjohn`).
   - Puerto local **3081** (el 3080 lo usa SunVolt en la misma NAS).
   - Túnel de Cloudflare `inventario-gti` (Networking → Tunnels) con la ruta `inventario.nexoterra.co` → `http://app:3000`.
-  - Usuarios iniciales: Octavio Ospina (SUPERVISOR), Felipe Madrid (DIRECTOR), Jorge Triana (CONSULTA), John Benavides (ADMIN). Las contraseñas temporales están en el registro del contenedor `inventario-gti-app-1`.
+  - Usuarios iniciales: Octavio Ospina (SUPERVISOR), Felipe Madrid (DIRECTOR), Jorge Triana (CONSULTA), John Benavides (ADMIN). Las contraseñas temporales solo salen en el registro del primer arranque; si el contenedor se recrea se pierden. Para generar una nueva: Docker → Contenedor → `inventario-gti-app-1` → Terminal → `npm run -s usuarios:restablecer -- correo@dominio`.
+  - Los cambios en el compose se aplican en Docker → Proyecto → `inventario-gti` → Configuración de Compose → editar → «Redistribuya» (Parar/Iniciar no recrea los contenedores). UGOS usa su propia copia `docker-compose.yaml` en la carpeta del proyecto.
   - Para actualizar: copiar el código nuevo a la carpeta (con finales de línea LF, p. ej. `git -c core.autocrlf=false archive`), sin tocar `.env` ni `datos/`, y en Docker → Proyecto → `inventario-gti` reconstruir.
 
 ## Pendiente
